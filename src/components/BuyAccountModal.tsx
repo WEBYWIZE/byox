@@ -390,7 +390,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 20 }}
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full max-w-[1040px] max-h-[94dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-[24px] sm:rounded-[28px] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.55)] grid grid-cols-1 lg:grid-cols-12 pb-[env(safe-area-inset-bottom)]"
+            className="relative z-10 w-full max-w-[1040px] max-h-[94dvh] overflow-y-auto overscroll-contain bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-[24px] sm:rounded-[28px] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.55)] grid grid-cols-1 lg:grid-cols-12"
           >
             {/* Left Dedicated Form Column */}
             <form onSubmit={handleSubmit} className="lg:col-span-8 p-5 sm:p-8 space-y-5">
@@ -964,7 +964,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="byox-btn-shine inline-flex items-center justify-center gap-2 px-7 py-3 rounded-xl bg-[#FF5B22] hover:bg-[#E64D17] text-white text-sm font-bold transition-colors disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                  className="byox-btn-shine w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 sm:py-3 rounded-xl bg-[#FF5B22] hover:bg-[#E64D17] text-white text-sm font-bold transition-colors disabled:opacity-60 cursor-pointer whitespace-nowrap"
                 >
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                   {formKind === 'agency'
@@ -975,7 +975,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
             </form>
 
             {/* Right Live Preview Column */}
-            <div className="lg:col-span-4 relative bg-[#070B14] text-white p-6 sm:p-7 flex flex-col justify-between overflow-hidden lg:rounded-r-[28px]">
+            <div className="lg:col-span-4 relative bg-[#070B14] text-white p-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] sm:p-7 flex flex-col justify-between overflow-hidden lg:rounded-r-[28px]">
               <img
                 src={DARK_WAVE}
                 alt=""

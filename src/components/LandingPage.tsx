@@ -15,6 +15,7 @@ import {
   Building2,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Clock,
   Flag,
@@ -30,6 +31,7 @@ import {
   Send,
   ShieldCheck,
   ShoppingCart,
+  Timer,
   UserCheck,
   Users,
   Wallet,
@@ -47,6 +49,7 @@ import { CatalogPackage, ServiceCategory, UserProfile } from '../types';
 
 const HERO_ART = '/src/assets/images/byox_hero_visual_1797616559241.jpg';
 const DARK_WAVE_ART = '/src/assets/images/byox_dashboard_banner_1797616560389.jpg';
+const WELCOME_MEMOJI = '/assets/aistudio/images_e240c2ff.jpg';
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
@@ -177,6 +180,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 }) => {
   const [serviceFilter, setServiceFilter] = useState<'All' | ServiceCategory>('All');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [openNavMenu, setOpenNavMenu] = useState<'services' | 'more' | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [demoReplaced, setDemoReplaced] = useState(false);
   const [contactEmail, setContactEmail] = useState('');
@@ -185,6 +189,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [activePolicy, setActivePolicy] = useState<PolicyKey | null>(null);
   const [heroDesk, setHeroDesk] = useState<'agency' | 'fb_accounts' | 'fb_pages' | 'bms'>('agency');
   const [taglineIdx, setTaglineIdx] = useState(0);
+  const [serviceSlideIdx, setServiceSlideIdx] = useState(0);
+  const [sliderPaused, setSliderPaused] = useState(false);
+  const sliderRef = useRef<HTMLDivElement>(null);
 
   const HERO_TAGLINES = [
     'Scale Without Limits.',
@@ -198,6 +205,23 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     }, 3000);
     return () => window.clearInterval(id);
   }, [HERO_TAGLINES.length]);
+
+  const handleCardSpotlight = (e: React.MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  };
+
+  const scrollSliderTo = (index: number, count: number) => {
+    const el = sliderRef.current;
+    if (!el || count <= 0) return;
+    const safeIdx = ((index % count) + count) % count;
+    const card = el.children[safeIdx] as HTMLElement | undefined;
+    if (card) {
+      el.scrollTo({ left: card.offsetLeft - el.offsetLeft, behavior: 'smooth' });
+    }
+    setServiceSlideIdx(safeIdx);
+  };
 
   // Scroll parallax for hero art
   const heroRef = useRef<HTMLElement>(null);
@@ -236,6 +260,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       ? CATALOG_PACKAGES
       : CATALOG_PACKAGES.filter((p) => p.category === serviceFilter);
 
+  useEffect(() => {
+    setServiceSlideIdx(0);
+    if (sliderRef.current) {
+      sliderRef.current.scrollTo({ left: 0, behavior: 'smooth' });
+    }
+  }, [serviceFilter]);
+
+  useEffect(() => {
+    if (sliderPaused || filteredPackages.length <= 1) return;
+    const id = window.setInterval(() => {
+      setServiceSlideIdx((prev) => {
+        const next = (prev + 1) % filteredPackages.length;
+        const el = sliderRef.current;
+        if (el) {
+          const card = el.children[next] as HTMLElement | undefined;
+          if (card) {
+            el.scrollTo({ left: card.offsetLeft - el.offsetLeft, behavior: 'smooth' });
+          }
+        }
+        return next;
+      });
+    }, 4200);
+    return () => window.clearInterval(id);
+  }, [sliderPaused, filteredPackages.length]);
+
   const handleContactSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!contactEmail.trim() || !contactMessage.trim()) return;
@@ -246,90 +295,337 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   return (
     <div className="min-h-screen bg-white text-[#070B14] overflow-x-hidden">
-      {/* === Top Bar Contract: 3 clean zones, single line === */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-xl border-b border-slate-200/60">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 h-[64px] sm:h-[74px] flex items-center justify-between gap-3 sm:gap-8">
+      {/* === Floating Rounded-Pill Agency Header === */}
+      <header className="sticky top-0 z-40 px-2.5 sm:px-6 pt-2.5 sm:pt-4 pointer-events-none">
+        <div
+          onMouseLeave={() => setOpenNavMenu(null)}
+          className="pointer-events-auto relative max-w-[1320px] mx-auto px-3 sm:px-6 lg:px-7 h-[56px] sm:h-[72px] rounded-full bg-white/96 backdrop-blur-xl border border-slate-200/80 shadow-[0_14px_44px_-16px_rgba(7,11,20,0.18)] flex items-center justify-between gap-2 sm:gap-6"
+        >
+          {/* Left Brand */}
           <a
             href="#home"
-            className="whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#0052FF] rounded"
+            className="whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#0052FF] rounded-full"
             aria-label="BYOX Home"
           >
             <ByoxLogo compact />
           </a>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
-            <a href="#home" className="hover:text-[#070B14] transition-colors whitespace-nowrap shrink-0">
-              Home
+          {/* Center Clean Navigation with Animated Dropdowns */}
+          <nav className="hidden lg:flex items-center gap-7 xl:gap-8 text-[15px] font-medium text-[#070B14]">
+            {/* Services Dropdown */}
+            <div
+              className="relative"
+              onMouseEnter={() => setOpenNavMenu('services')}
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenNavMenu((prev) => (prev === 'services' ? null : 'services'))
+                }
+                className="inline-flex items-center gap-1.5 py-2 hover:text-[#0052FF] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <span>Services</span>
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${
+                    openNavMenu === 'services' ? 'rotate-180 text-[#0052FF]' : ''
+                  }`}
+                />
+              </button>
+
+              <AnimatePresence>
+                {openNavMenu === 'services' && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                    transition={{ duration: 0.18, ease: EASE_OUT }}
+                    className="absolute left-0 top-full pt-3 w-[310px] z-50"
+                  >
+                    <div className="rounded-2xl bg-white border border-slate-200/80 shadow-[0_24px_60px_-20px_rgba(7,11,20,0.22)] p-2 space-y-0.5">
+                      {[
+                        {
+                          id: 'meta-blackhat-agency',
+                          title: 'Meta Agency Account',
+                          sub: '$20 · 1 active + 3 repl.',
+                          icon: ShoppingCart,
+                        },
+                        {
+                          id: 'fb-account-mail',
+                          title: 'FB Account with Mail',
+                          sub: '$10 · Full email access',
+                          icon: UserCheck,
+                        },
+                        {
+                          id: 'fb-page-ready',
+                          title: 'FB Page',
+                          sub: '$5 · Clean ready status',
+                          icon: Flag,
+                        },
+                        {
+                          id: 'meta-bm-standard',
+                          title: 'Business Managers (BM)',
+                          sub: '$5 / $20 / $50 · 3 tiers',
+                          icon: Building2,
+                        },
+                      ].map((item) => {
+                        const pkg = CATALOG_PACKAGES.find((p) => p.id === item.id);
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setOpenNavMenu(null);
+                              if (pkg) onSelectPackage(pkg);
+                            }}
+                            className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-[#F4F7FC] transition-colors text-left cursor-pointer"
+                          >
+                            <div className="w-9 h-9 rounded-xl bg-[#EEF4FF] text-[#0052FF] flex items-center justify-center shrink-0">
+                              <item.icon className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-sm font-semibold text-[#070B14] truncate">
+                                {item.title}
+                              </div>
+                              <div className="text-xs font-medium text-slate-500 tabular-nums truncate mt-0.5">
+                                {item.sub}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            <a
+              href="#accounts"
+              className="py-2 hover:text-[#0052FF] transition-colors whitespace-nowrap shrink-0"
+            >
+              Pricing
             </a>
-            <a href="#accounts" className="hover:text-[#070B14] transition-colors whitespace-nowrap shrink-0">
-              Buy Accounts
+            <a
+              href="#why"
+              className="py-2 hover:text-[#0052FF] transition-colors whitespace-nowrap shrink-0"
+            >
+              About Us
             </a>
-            <a href="#why" className="hover:text-[#070B14] transition-colors whitespace-nowrap shrink-0">
-              About
-            </a>
-            <a href="#support" className="hover:text-[#070B14] transition-colors whitespace-nowrap shrink-0">
+            <a
+              href="#support"
+              className="py-2 hover:text-[#0052FF] transition-colors whitespace-nowrap shrink-0"
+            >
               Support
             </a>
+
+            {/* More Dropdown */}
+            <div
+              className="relative"
+              onMouseEnter={() => setOpenNavMenu('more')}
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenNavMenu((prev) => (prev === 'more' ? null : 'more'))
+                }
+                className="inline-flex items-center gap-1.5 py-2 hover:text-[#0052FF] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <span>More</span>
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${
+                    openNavMenu === 'more' ? 'rotate-180 text-[#0052FF]' : ''
+                  }`}
+                />
+              </button>
+
+              <AnimatePresence>
+                {openNavMenu === 'more' && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                    transition={{ duration: 0.18, ease: EASE_OUT }}
+                    className="absolute right-0 top-full pt-3 w-[220px] z-50"
+                  >
+                    <div className="rounded-2xl bg-white border border-slate-200/80 shadow-[0_24px_60px_-20px_rgba(7,11,20,0.22)] p-2 space-y-0.5 text-sm">
+                      <a
+                        href="#support"
+                        onClick={() => setOpenNavMenu(null)}
+                        className="block px-3.5 py-2.5 rounded-xl font-medium text-[#070B14] hover:bg-[#F4F7FC] hover:text-[#0052FF] transition-colors"
+                      >
+                        FAQ &amp; Help Center
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenNavMenu(null);
+                          setActivePolicy('terms');
+                        }}
+                        className="w-full text-left px-3.5 py-2.5 rounded-xl font-medium text-[#070B14] hover:bg-[#F4F7FC] hover:text-[#0052FF] transition-colors cursor-pointer"
+                      >
+                        Terms &amp; Conditions
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenNavMenu(null);
+                          setActivePolicy('privacy');
+                        }}
+                        className="w-full text-left px-3.5 py-2.5 rounded-xl font-medium text-[#070B14] hover:bg-[#F4F7FC] hover:text-[#0052FF] transition-colors cursor-pointer"
+                      >
+                        Privacy Policy
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenNavMenu(null);
+                          setActivePolicy('refund');
+                        }}
+                        className="w-full text-left px-3.5 py-2.5 rounded-xl font-medium text-[#070B14] hover:bg-[#F4F7FC] hover:text-[#0052FF] transition-colors cursor-pointer"
+                      >
+                        Refund Policy
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Right Dual Pill Action Zone */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {userProfile ? (
-              <button
-                onClick={() => onGoToDashboard('overview')}
-                className="byox-btn-shine inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#070B14] text-white text-xs sm:text-sm font-semibold hover:bg-[#0052FF] transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Dashboard
-                <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => onGoToDashboard('overview')}
+                  className="byox-btn-shine inline-flex items-center justify-center px-3.5 sm:px-6 py-2 sm:py-2.5 rounded-full bg-gradient-to-b from-[#A8E624] to-[#87CC0D] hover:from-[#9FE01D] hover:to-[#79B80A] text-[#070B14] text-xs sm:text-sm font-bold shadow-[0_8px_20px_-8px_rgba(135,204,13,0.65)] transition-all whitespace-nowrap cursor-pointer"
+                >
+                  <span className="sm:hidden">Dashboard</span>
+                  <span className="hidden sm:inline">Open Dashboard</span>
+                </button>
+                <a
+                  href="#accounts"
+                  className="hidden sm:inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-white border border-[#93C5FD] text-[#0052FF] hover:bg-[#EEF4FF] text-sm font-semibold transition-colors whitespace-nowrap"
+                >
+                  Accounts
+                </a>
+              </>
             ) : (
-              <button
-                onClick={() => onOpenAuth('login')}
-                className="byox-btn-shine inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#070B14] text-white text-xs sm:text-sm font-semibold hover:bg-[#0052FF] transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <span>Login</span>
-                <span className="hidden sm:inline">/ Sign Up</span>
-                <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('signup')}
+                  className="byox-btn-shine inline-flex items-center justify-center px-3 sm:px-6 py-2 sm:py-2.5 rounded-full bg-gradient-to-b from-[#A8E624] to-[#87CC0D] hover:from-[#9FE01D] hover:to-[#79B80A] text-[#070B14] text-[11px] sm:text-sm font-bold shadow-[0_8px_20px_-8px_rgba(135,204,13,0.65)] transition-all whitespace-nowrap cursor-pointer"
+                >
+                  <span className="sm:hidden">Sign Up</span>
+                  <span className="hidden sm:inline">Open Account</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('login')}
+                  className="inline-flex items-center justify-center px-3 sm:px-6 py-2 sm:py-2.5 rounded-full bg-white border border-[#93C5FD] text-[#0052FF] hover:bg-[#EEF4FF] text-[11px] sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  Login
+                </button>
+              </>
             )}
 
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label="Toggle mobile menu"
-              className="md:hidden w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-[#070B14] hover:bg-slate-50 cursor-pointer"
+              className="lg:hidden w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-slate-200 flex items-center justify-center text-[#070B14] hover:bg-slate-50 cursor-pointer shrink-0"
             >
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           </div>
         </div>
 
-        {/* Animated Mobile Slide-Down Drawer */}
+        {/* Animated Mobile Floating Drawer */}
         <AnimatePresence>
           {mobileMenuOpen && (
             <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.22 }}
-              className="md:hidden overflow-hidden border-t border-slate-100 bg-white/98 backdrop-blur-xl"
+              initial={{ opacity: 0, y: -8, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.98 }}
+              transition={{ duration: 0.2, ease: EASE_OUT }}
+              className="pointer-events-auto lg:hidden mt-2 max-w-[1320px] mx-auto max-h-[80dvh] overflow-y-auto overscroll-contain rounded-3xl border border-slate-200/80 bg-white/98 backdrop-blur-xl shadow-[0_24px_60px_-20px_rgba(7,11,20,0.25)]"
             >
-              <nav className="px-4 py-4 flex flex-col gap-1 text-sm font-semibold text-slate-700">
+              <nav className="p-3.5 flex flex-col gap-1 text-sm font-semibold text-[#070B14]">
                 {[
                   { href: '#home', label: 'Home' },
-                  { href: '#accounts', label: 'Buy Accounts & BMs' },
-                  { href: '#why', label: 'Why BYOX' },
+                  { href: '#accounts', label: 'Services & Pricing' },
+                  { href: '#why', label: 'About Us' },
                   { href: '#support', label: 'Support & FAQ' },
                 ].map((item) => (
                   <a
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="px-3.5 py-2.5 rounded-xl hover:bg-[#F4F7FC] hover:text-[#0052FF] transition-colors flex items-center justify-between"
+                    className="px-4 py-3 rounded-2xl active:bg-[#F4F7FC] hover:bg-[#F4F7FC] hover:text-[#0052FF] transition-colors flex items-center justify-between"
                   >
                     <span>{item.label}</span>
                     <ChevronRight className="w-4 h-4 text-slate-400" />
                   </a>
                 ))}
+
+                <div className="my-2 border-t border-slate-100 pt-3 px-2">
+                  <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400 mb-2 px-2">
+                    Quick Order
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      {
+                        id: 'meta-blackhat-agency',
+                        title: 'Agency Account',
+                        sub: '$20 · 1+3 repl.',
+                        icon: ShoppingCart,
+                      },
+                      {
+                        id: 'fb-account-mail',
+                        title: 'FB Profile',
+                        sub: '$10 · Full mail',
+                        icon: UserCheck,
+                      },
+                      {
+                        id: 'fb-page-ready',
+                        title: 'FB Page',
+                        sub: '$5 · Clean ready',
+                        icon: Flag,
+                      },
+                      {
+                        id: 'meta-bm-standard',
+                        title: 'Business Manager',
+                        sub: 'From $5 · 3 tiers',
+                        icon: Building2,
+                      },
+                    ].map((svc) => {
+                      const pkg = CATALOG_PACKAGES.find((p) => p.id === svc.id);
+                      return (
+                        <button
+                          key={svc.id}
+                          type="button"
+                          onClick={() => {
+                            setMobileMenuOpen(false);
+                            if (pkg) onSelectPackage(pkg);
+                          }}
+                          className="flex flex-col items-start gap-1 p-3 rounded-2xl bg-[#F4F7FC] active:bg-[#E7EFFD] text-left cursor-pointer transition-colors"
+                        >
+                          <div className="w-7 h-7 rounded-lg bg-white text-[#0052FF] flex items-center justify-center shadow-xs">
+                            <svc.icon className="w-3.5 h-3.5" />
+                          </div>
+                          <div className="text-xs font-bold text-[#070B14] leading-tight mt-0.5">
+                            {svc.title}
+                          </div>
+                          <div className="text-[11px] font-medium text-slate-500 tabular-nums">
+                            {svc.sub}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </nav>
             </motion.div>
           )}
@@ -342,9 +638,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         ref={heroRef}
         onMouseMove={handleHeroMouseMove}
         onMouseLeave={handleHeroMouseLeave}
-        className="relative pt-8 pb-12 sm:pt-12 sm:pb-16 lg:pt-16 lg:pb-24 overflow-hidden bg-white"
+        className="relative pt-6 pb-10 sm:pt-12 sm:pb-16 lg:pt-16 lg:pb-24 overflow-hidden bg-white"
       >
-        {/* High-res generated sculptural royal blue ribbon backdrop */}
+        {/* High-res sculptural backdrop + architectural hairline grid + drifting ambient auras */}
         <motion.div
           style={{ y: artY, scale: artScale }}
           className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -354,200 +650,252 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             src={HERO_ART}
             alt=""
             referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-right opacity-90 lg:opacity-100"
+            className="w-full h-full object-cover object-center opacity-50 lg:opacity-65"
           />
-          {/* Subtle left scrim to guarantee ultra-sharp headline contrast */}
-          <div className="absolute inset-0 bg-gradient-to-r from-white via-white/85 lg:via-white/55 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-white to-transparent" />
+          {/* Balanced center radial veil for ultra-sharp centered typography */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_75%_60%_at_50%_24%,rgba(255,255,255,0.95)_0%,rgba(255,255,255,0.74)_52%,rgba(255,255,255,0.42)_100%)]" />
+          {/* Subtle architectural hairline grid */}
+          <div className="byox-canvas-grid absolute inset-0 opacity-85" />
+          {/* Compositor-only drifting atmospheric light auras */}
+          <div className="animate-byox-ambient absolute left-[8%] top-[6%] w-[260px] sm:w-[420px] h-[200px] sm:h-[300px] rounded-full bg-[#0052FF]/16 blur-[90px] sm:blur-[110px]" />
+          <div className="animate-byox-ambient-alt absolute right-[8%] top-[12%] w-[240px] sm:w-[400px] h-[180px] sm:h-[280px] rounded-full bg-[#FF5B22]/12 blur-[90px] sm:blur-[110px]" />
+          <div className="animate-byox-ambient absolute left-[38%] bottom-[16%] w-[220px] sm:w-[360px] h-[160px] sm:h-[240px] rounded-full bg-[#26A17B]/12 blur-[90px] sm:blur-[105px]" />
+          <div className="absolute inset-x-0 bottom-0 h-28 sm:h-32 bg-gradient-to-t from-white to-transparent" />
         </motion.div>
 
-        <div className="relative z-10 max-w-[1380px] mx-auto px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-            {/* Left Copy Column */}
+        <div className="relative z-10 max-w-[1380px] mx-auto px-4 sm:px-6">
+          {/* === Centered Hero Copy & Signature Memoji === */}
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, ease: EASE_OUT }}
+            className="max-w-4xl mx-auto text-center flex flex-col items-center pt-2 sm:pt-4"
+          >
+            {/* Animated Signature Memoji Avatar */}
             <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, ease: EASE_OUT }}
-              className="lg:col-span-5"
+              initial={{ opacity: 0, scale: 0.78, y: 14 }}
+              animate={{ opacity: 1, scale: 1, y: [0, -7, 0] }}
+              transition={{
+                opacity: { duration: 0.5 },
+                scale: { type: 'spring', stiffness: 260, damping: 20 },
+                y: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
+              }}
+              whileHover={{ scale: 1.08, rotate: -3 }}
+              className="relative mb-5 sm:mb-6"
             >
-              {/* Quiet editorial kicker (zero pills, zero decorative dots) */}
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, ease: EASE_OUT }}
-                className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold text-[#0052FF] mb-5"
-              >
-                <span>Meta Agency Infrastructure</span>
-                <span aria-hidden="true" className="text-slate-300">
-                  ·
-                </span>
-                <span className="text-slate-500 font-medium">Be Your Own Brand</span>
-              </motion.div>
-
-              {/* High-impact display headline with animated rotating tagline */}
-              <h1
-                className="font-display font-extrabold tracking-[-0.035em] leading-[1.03] text-[#070B14] mb-5"
-                style={{ fontSize: 'clamp(2.5rem, 5.4vw, 4.4rem)', textWrap: 'balance' }}
-              >
-                <span className="block">Launch Faster.</span>
-                <span className="relative block h-[1.14em] overflow-hidden mt-1">
-                  <AnimatePresence mode="wait">
-                    <motion.span
-                      key={HERO_TAGLINES[taglineIdx]}
-                      initial={{ opacity: 0, y: '65%' }}
-                      animate={{ opacity: 1, y: '0%' }}
-                      exit={{ opacity: 0, y: '-65%' }}
-                      transition={{ duration: 0.45, ease: EASE_OUT }}
-                      className="block bg-gradient-to-r from-[#0052FF] via-[#1B6BFF] to-[#FF5B22] bg-clip-text text-transparent whitespace-nowrap"
-                    >
-                      {HERO_TAGLINES[taglineIdx]}
-                    </motion.span>
-                  </AnimatePresence>
-                </span>
-              </h1>
-
-              {/* Subtle animated rule accent beneath headline */}
-              <motion.div
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 0.7, delay: 0.2, ease: EASE_OUT }}
-                style={{ transformOrigin: 'left' }}
-                className="h-[2px] w-16 rounded-full bg-gradient-to-r from-[#0052FF] to-[#FF5B22] mb-5"
+              <div
+                aria-hidden="true"
+                className="absolute -inset-3 rounded-[34px] bg-gradient-to-tr from-[#0052FF]/20 via-[#1B6BFF]/12 to-[#FF5B22]/18 blur-xl pointer-events-none"
               />
-
-              <motion.p
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.14, ease: EASE_OUT }}
-                className="text-base sm:text-[17px] text-slate-600 leading-relaxed max-w-[490px] mb-8"
-              >
-                Your dedicated desk for verified Meta agency ad accounts with 3 replacements included, clean FB profiles, ready pages, and Business Managers — delivered fast and settled cleanly in USDT.
-              </motion.p>
-
-              {/* Primary + Secondary CTAs */}
-              <motion.div
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.22, ease: EASE_OUT }}
-                className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-3.5 mb-9 sm:mb-11"
-              >
-                <a
-                  href="#accounts"
-                  className="byox-btn-shine group inline-flex items-center justify-center gap-2.5 px-7 sm:px-8 py-3.5 sm:py-4 rounded-full bg-[#070B14] text-white text-sm font-semibold hover:bg-[#0052FF] transition-all duration-200 shadow-[0_18px_36px_-12px_rgba(7,11,20,0.42)] hover:shadow-[0_22px_42px_-12px_rgba(0,82,255,0.48)] whitespace-nowrap"
-                >
-                  Explore Accounts
-                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                </a>
-                <button
-                  type="button"
-                  onClick={() => (userProfile ? onGoToDashboard('overview') : onOpenAuth('signup'))}
-                  className="group inline-flex items-center justify-center gap-2.5 px-7 sm:px-8 py-3.5 sm:py-4 rounded-full bg-white/95 backdrop-blur text-[#070B14] border border-slate-300 text-sm font-semibold hover:border-[#070B14] hover:bg-white transition-all duration-200 whitespace-nowrap cursor-pointer"
-                >
-                  {userProfile ? 'Open Dashboard' : 'Launch Workspace'}
-                  <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </button>
-              </motion.div>
-
-              {/* Clean unboxed real-business metrics */}
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.3, ease: EASE_OUT }}
-                className="grid grid-cols-3 gap-4 sm:gap-6 pt-5 sm:pt-6 border-t border-slate-200/80 max-w-[470px]"
-              >
-                <div>
-                  <div className="font-mono font-extrabold text-lg sm:text-2xl text-[#070B14] tabular-nums">
-                    1 + 3
-                  </div>
-                  <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
-                    Active + replacements
-                  </div>
-                </div>
-                <div>
-                  <div className="font-mono font-extrabold text-lg sm:text-2xl text-[#070B14] tabular-nums">
-                    <AnimatedCounter target={4850} suffix="+" />
-                  </div>
-                  <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
-                    Assets delivered
-                  </div>
-                </div>
-                <div>
-                  <div className="font-mono font-extrabold text-lg sm:text-2xl text-[#070B14] tabular-nums">
-                    10–20m
-                  </div>
-                  <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
-                    Avg. BM setup
-                  </div>
-                </div>
-              </motion.div>
+              <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-[28px] bg-white p-1.5 ring-1 ring-slate-200/80 shadow-[0_24px_56px_-18px_rgba(0,82,255,0.38)] overflow-hidden">
+                <img
+                  src={WELCOME_MEMOJI}
+                  alt="Welcome to BYOX"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover object-top rounded-[22px]"
+                />
+              </div>
             </motion.div>
 
-            {/* Right Interactive 3D Tilted Workspace Preview (Synced to Real 4 Desks) */}
-            <div className="lg:col-span-7 perspective-stage flex justify-center lg:justify-end">
-              <motion.div
-                initial={{ opacity: 0, y: 38, scale: 0.94 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.85, delay: 0.14, ease: EASE_OUT }}
-                style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
-                className="relative w-full max-w-[700px] py-6 sm:py-8"
+            {/* Quiet centered editorial kicker */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.08, ease: EASE_OUT }}
+              className="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm font-semibold text-[#0052FF] mb-4"
+            >
+              <span>Meta Agency Infrastructure</span>
+              <span aria-hidden="true" className="text-slate-300">
+                ·
+              </span>
+              <span className="text-slate-500 font-medium">Be Your Own Brand</span>
+            </motion.div>
+
+            {/* High-impact centered display headline with animated rotating tagline */}
+            <h1
+              className="font-display font-extrabold tracking-[-0.04em] leading-[1.04] text-[#070B14] mb-4 sm:mb-5 text-center"
+              style={{ fontSize: 'clamp(2.25rem, 6.2vw, 5.15rem)', textWrap: 'balance' }}
+            >
+              <span className="block">Launch Faster.</span>
+              <span className="relative block min-h-[1.15em] overflow-hidden mt-1">
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={HERO_TAGLINES[taglineIdx]}
+                    initial={{ opacity: 0, y: '70%' }}
+                    animate={{ opacity: 1, y: '0%' }}
+                    exit={{ opacity: 0, y: '-70%' }}
+                    transition={{ duration: 0.48, ease: EASE_OUT }}
+                    className="block bg-gradient-to-r from-[#0052FF] via-[#1B6BFF] to-[#FF5B22] bg-clip-text text-transparent sm:whitespace-nowrap"
+                  >
+                    {HERO_TAGLINES[taglineIdx]}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+            </h1>
+
+            {/* Centered animated gradient rule */}
+            <motion.div
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ duration: 0.75, delay: 0.2, ease: EASE_OUT }}
+              style={{ transformOrigin: 'center' }}
+              className="h-[2px] w-16 sm:w-20 rounded-full bg-gradient-to-r from-[#0052FF] via-[#1B6BFF] to-[#FF5B22] mb-4 sm:mb-5"
+            />
+
+            <motion.p
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.14, ease: EASE_OUT }}
+              className="text-[14.5px] sm:text-lg text-slate-600 leading-relaxed max-w-[640px] mx-auto mb-6 sm:mb-8"
+            >
+              Built for serious media buyers and performance agencies. Get verified Meta agency ad accounts with 3 replacements included, clean FB profiles, ready pages, and Business Managers — delivered fast and settled cleanly in USDT.
+            </motion.p>
+
+            {/* Centered Primary + Secondary CTAs */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.22, ease: EASE_OUT }}
+              className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4 w-full sm:w-auto mb-8 sm:mb-10"
+            >
+              <a
+                href="#accounts"
+                className="byox-btn-shine group inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-[#070B14] text-white text-sm font-semibold hover:bg-[#0052FF] transition-all duration-200 shadow-[0_18px_36px_-12px_rgba(7,11,20,0.42)] hover:shadow-[0_22px_42px_-12px_rgba(0,82,255,0.48)] whitespace-nowrap"
               >
-                {/* Floating Meta 3D glass tile */}
-                <div
-                  aria-hidden="true"
-                  style={{ transform: 'translateZ(50px)' }}
-                  className="hidden sm:flex absolute -top-1 left-4 z-20 w-[70px] h-[70px] rounded-2xl bg-white/95 backdrop-blur-xl shadow-[0_24px_48px_-14px_rgba(0,82,255,0.34)] items-center justify-center border border-white animate-byox-float-alt"
-                >
-                  <PlatformIcon platform="Meta" className="w-10 h-10" />
+                Explore Accounts
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+              </a>
+              <button
+                type="button"
+                onClick={() => (userProfile ? onGoToDashboard('overview') : onOpenAuth('signup'))}
+                className="group inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-white/95 backdrop-blur text-[#070B14] border border-slate-300 text-sm font-semibold hover:border-[#070B14] hover:bg-white transition-all duration-200 whitespace-nowrap cursor-pointer"
+              >
+                {userProfile ? 'Open Dashboard' : 'Launch Workspace'}
+                <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </button>
+            </motion.div>
+
+            {/* Centered Real-Business Metrics Row */}
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.28, ease: EASE_OUT }}
+              className="grid grid-cols-3 gap-3 sm:gap-12 pt-5 sm:pt-6 border-t border-slate-200/80 max-w-[540px] w-full mx-auto"
+            >
+              <div>
+                <div className="font-display font-extrabold text-lg sm:text-2xl text-[#070B14] tabular-nums">
+                  1 + 3
+                </div>
+                <div className="text-[10.5px] sm:text-xs text-slate-500 mt-0.5 leading-tight">
+                  Active + repl.
+                </div>
+              </div>
+              <div>
+                <div className="font-display font-extrabold text-lg sm:text-2xl text-[#070B14] tabular-nums">
+                  <AnimatedCounter target={4850} suffix="+" />
+                </div>
+                <div className="text-[10.5px] sm:text-xs text-slate-500 mt-0.5 leading-tight">
+                  Assets delivered
+                </div>
+              </div>
+              <div>
+                <div className="font-display font-extrabold text-lg sm:text-2xl text-[#070B14] tabular-nums">
+                  10–20m
+                </div>
+                <div className="text-[10.5px] sm:text-xs text-slate-500 mt-0.5 leading-tight">
+                  Avg. BM setup
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+
+          {/* === Centered Wide Interactive 3D Workspace Stage === */}
+          <div className="mt-10 sm:mt-14 perspective-stage flex justify-center">
+            <motion.div
+              initial={{ opacity: 0, y: 44, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.85, delay: 0.2, ease: EASE_OUT }}
+              style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
+              className="relative w-full max-w-[920px] py-4 sm:py-6"
+            >
+              {/* Floating Meta 3D glass tile (top-left) */}
+              <div
+                aria-hidden="true"
+                style={{ transform: 'translateZ(50px)' }}
+                className="hidden sm:flex absolute -top-2 -left-4 z-20 w-[72px] h-[72px] rounded-2xl bg-white/95 backdrop-blur-xl shadow-[0_24px_48px_-14px_rgba(0,82,255,0.34)] items-center justify-center border border-white animate-byox-float-alt"
+              >
+                <PlatformIcon platform="Meta" className="w-10 h-10" />
+              </div>
+
+              {/* Floating Instagram 3D glass tile (top-right) */}
+              <div
+                aria-hidden="true"
+                style={{ transform: 'translateZ(58px)' }}
+                className="hidden sm:flex absolute -top-2 -right-4 z-20 w-[68px] h-[68px] rounded-2xl bg-white/95 backdrop-blur-xl shadow-[0_24px_48px_-14px_rgba(221,42,123,0.34)] items-center justify-center border border-white animate-byox-float"
+              >
+                <InstagramBadgeIcon className="w-10 h-10" />
+              </div>
+
+              {/* Floating Replacement Shield chip (bottom-left) */}
+              <motion.div
+                aria-hidden="true"
+                style={{ transform: 'translateZ(44px)' }}
+                animate={{ y: [0, -6, 0] }}
+                transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut' }}
+                className="hidden lg:flex absolute -bottom-2 -left-10 z-20 items-center gap-3 px-4 py-3 rounded-2xl bg-[#070B14] text-white shadow-[0_24px_50px_-14px_rgba(7,11,20,0.55)] border border-white/10"
+              >
+                <div className="w-9 h-9 rounded-xl bg-[#0052FF]/25 text-[#60A5FA] flex items-center justify-center">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="font-display text-[13px] font-bold text-white tabular-nums leading-tight">
+                    $20 · 4 Accounts Total
+                  </div>
+                  <div className="text-[11px] text-slate-300">
+                    1 active + 3 replacements
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Floating USDT Settlement chip (bottom-right) */}
+              <motion.div
+                aria-hidden="true"
+                style={{ transform: 'translateZ(44px)' }}
+                animate={{ y: [0, -7, 0] }}
+                transition={{ duration: 5.8, delay: 0.4, repeat: Infinity, ease: 'easeInOut' }}
+                className="hidden lg:flex absolute -bottom-2 -right-10 z-20 items-center gap-3 px-4 py-3 rounded-2xl bg-[#070B14] text-white shadow-[0_24px_50px_-14px_rgba(38,161,123,0.42)] border border-white/10"
+              >
+                <div className="w-9 h-9 rounded-xl bg-[#26A17B]/25 text-emerald-300 flex items-center justify-center">
+                  <Wallet className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="font-display text-[13px] font-bold text-white tabular-nums leading-tight">
+                    TRC20 &amp; BEP20
+                  </div>
+                  <div className="text-[11px] text-slate-300">
+                    Deposit, withdraw &amp; ledger
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Main Frosted Glass Interactive Studio Window */}
+              <div className="byox-hero-sheen relative bg-white/95 backdrop-blur-2xl rounded-[22px] sm:rounded-[28px] shadow-[0_32px_80px_-28px_rgba(7,11,20,0.3)] sm:shadow-[0_44px_100px_-28px_rgba(7,11,20,0.34)] border border-slate-200/80 overflow-hidden">
+                {/* Minimal chrome strip */}
+                <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 bg-[#F8FAFF]/95 border-b border-slate-100 flex items-center justify-between gap-2 sm:gap-3">
+                  <div className="flex items-center gap-1.5 sm:gap-2">
+                    <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-slate-200" />
+                    <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-slate-200" />
+                    <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-slate-200" />
+                  </div>
+                  <span className="hidden sm:inline font-mono text-[11px] text-slate-400 truncate">
+                    byox.app / {heroDesk.replace('_', '-')}
+                  </span>
+                  <span className="text-[10.5px] sm:text-[11px] font-semibold text-[#0052FF] whitespace-nowrap">
+                    BYOX Workspace
+                  </span>
                 </div>
 
-                {/* Floating Instagram 3D glass tile */}
-                <div
-                  aria-hidden="true"
-                  style={{ transform: 'translateZ(58px)' }}
-                  className="hidden sm:flex absolute top-2 -right-3 z-20 w-[64px] h-[64px] rounded-2xl bg-white/95 backdrop-blur-xl shadow-[0_24px_48px_-14px_rgba(221,42,123,0.34)] items-center justify-center border border-white animate-byox-float"
-                >
-                  <InstagramBadgeIcon className="w-10 h-10" />
-                </div>
-
-                {/* Floating bottom-left replacement shield chip (real offer) */}
-                <motion.div
-                  aria-hidden="true"
-                  style={{ transform: 'translateZ(42px)' }}
-                  animate={{ y: [0, -6, 0] }}
-                  transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut' }}
-                  className="hidden md:flex absolute -bottom-1 left-8 z-20 items-center gap-3 px-4 py-3 rounded-2xl bg-[#070B14] text-white shadow-[0_24px_50px_-14px_rgba(7,11,20,0.55)] border border-white/10"
-                >
-                  <div className="w-9 h-9 rounded-xl bg-[#0052FF]/25 text-[#60A5FA] flex items-center justify-center">
-                    <ShieldCheck className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="font-mono text-xs font-bold text-white tabular-nums">
-                      $20 · 4 Accounts Total
-                    </div>
-                    <div className="text-[11px] text-slate-300">
-                      1 active + 3 replacements
-                    </div>
-                  </div>
-                </motion.div>
-
-                {/* Main Frosted Glass Interactive Studio Window */}
-                <div className="byox-hero-sheen relative bg-white/95 backdrop-blur-2xl rounded-[28px] shadow-[0_44px_100px_-28px_rgba(7,11,20,0.34)] border border-slate-200/80 overflow-hidden">
-                  {/* Minimal chrome strip */}
-                  <div className="px-5 py-3 bg-[#F8FAFF]/95 border-b border-slate-100 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-slate-200" />
-                      <span className="w-2.5 h-2.5 rounded-full bg-slate-200" />
-                      <span className="w-2.5 h-2.5 rounded-full bg-slate-200" />
-                    </div>
-                    <span className="font-mono text-[11px] text-slate-400 truncate">
-                      byox.app / {heroDesk.replace('_', '-')}
-                    </span>
-                    <span className="text-[11px] font-semibold text-[#0052FF] whitespace-nowrap">
-                      BYOX Workspace
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-12 min-h-[372px]">
+                  <div className="grid grid-cols-12 min-h-[290px] sm:min-h-[372px]">
                     {/* Interactive Mini Sidebar — synced to real 4 desks + wallet */}
                     <div className="col-span-4 bg-[#F8FAFF] border-r border-slate-100 p-4 hidden sm:flex flex-col justify-between">
                       <div>
@@ -595,7 +943,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                           <Wallet className="w-3.5 h-3.5 text-[#26A17B]" />
                           USDT Wallet
                         </span>
-                        <span className="font-mono font-bold text-[#070B14]">TRC / BEP</span>
+                        <span className="font-semibold text-[#070B14]">TRC / BEP</span>
                       </div>
                     </div>
 
@@ -704,7 +1052,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                                 {/* Dynamic Desk Metrics */}
                                 <div className="grid grid-cols-3 gap-2 mb-4">
                                   <div className="rounded-xl bg-[#F4F7FC] p-2.5">
-                                    <div className="font-mono font-bold text-xs sm:text-sm text-[#070B14] tabular-nums">
+                                    <div className="font-display font-bold text-xs sm:text-sm text-[#070B14] tabular-nums">
                                       {deskMap.statA}
                                     </div>
                                     <div className="text-[10px] text-slate-500 mt-0.5 truncate">
@@ -712,7 +1060,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                                     </div>
                                   </div>
                                   <div className="rounded-xl bg-[#F4F7FC] p-2.5">
-                                    <div className="font-mono font-bold text-xs sm:text-sm text-[#0052FF] tabular-nums">
+                                    <div className="font-display font-bold text-xs sm:text-sm text-[#0052FF] tabular-nums">
                                       {deskMap.statB}
                                     </div>
                                     <div className="text-[10px] text-slate-500 mt-0.5 truncate">
@@ -720,7 +1068,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                                     </div>
                                   </div>
                                   <div className="rounded-xl bg-[#F4F7FC] p-2.5">
-                                    <div className="font-mono font-bold text-xs sm:text-sm text-emerald-700 tabular-nums">
+                                    <div className="font-display font-bold text-xs sm:text-sm text-emerald-700 tabular-nums">
                                       {deskMap.statC}
                                     </div>
                                     <div className="text-[10px] text-slate-500 mt-0.5 truncate">
@@ -789,14 +1137,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
               </motion.div>
             </div>
-          </div>
 
           {/* 4-Pillar Capability Strip */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65, delay: 0.34, ease: EASE_OUT }}
-            className="mt-10 sm:mt-14 lg:mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 bg-white/92 backdrop-blur-xl rounded-2xl p-5 sm:p-6 lg:px-9 border border-slate-200/80 shadow-[0_22px_54px_-32px_rgba(7,11,20,0.22)]"
+            className="mt-8 sm:mt-14 lg:mt-16 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 bg-white/92 backdrop-blur-xl rounded-2xl p-4 sm:p-6 lg:px-9 border border-slate-200/80 shadow-[0_22px_54px_-32px_rgba(7,11,20,0.22)]"
           >
             {[
               {
@@ -806,17 +1153,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               },
               {
                 icon: Layers,
-                title: '4 Separate Asset Desks',
+                title: '4 Separate Desks',
                 sub: 'Zero mixed orders or forms',
               },
               {
                 icon: Zap,
                 title: 'USDT TRC20 & BEP20',
-                sub: 'Deposit, withdraw & live ledger',
+                sub: 'Deposit, withdraw & ledger',
               },
               {
                 icon: Headphones,
-                title: 'Hands-On Agency Desk',
+                title: 'Hands-On Desk',
                 sub: 'Direct support for BM invites',
               },
             ].map((item, i) => (
@@ -824,16 +1171,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 key={item.title}
                 whileHover={{ y: -2 }}
                 transition={{ duration: 0.18, delay: i * 0.01 }}
-                className="flex items-center gap-3.5"
+                className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3.5"
               >
-                <div className="w-10 h-10 rounded-xl bg-[#F4F7FC] flex items-center justify-center shrink-0">
-                  <item.icon className="w-5 h-5 text-[#0052FF]" />
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#F4F7FC] flex items-center justify-center shrink-0">
+                  <item.icon className="w-4 h-4 sm:w-5 sm:h-5 text-[#0052FF]" />
                 </div>
                 <div className="min-w-0">
-                  <div className="font-display font-bold text-sm text-[#070B14] truncate">
+                  <div className="font-display font-bold text-[13px] sm:text-sm text-[#070B14] leading-snug">
                     {item.title}
                   </div>
-                  <div className="text-xs text-slate-500 truncate">{item.sub}</div>
+                  <div className="text-[11px] sm:text-xs text-slate-500 leading-snug mt-0.5">
+                    {item.sub}
+                  </div>
                 </div>
               </motion.div>
             ))}
@@ -856,49 +1205,51 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </div>
 
       {/* === Asymmetric Bento Feature Showcase ("Why BYOX?") === */}
-      <section id="why" className="py-24 bg-white">
-        <div className="max-w-[1380px] mx-auto px-6">
+      <section id="why" className="py-14 sm:py-24 bg-white">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6">
           <motion.div
             initial={{ opacity: 0, y: 22 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.25 }}
             transition={{ duration: 0.6, ease: EASE_OUT }}
-            className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-14"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-end mb-9 sm:mb-14"
           >
             <div className="lg:col-span-6">
-              <div className="text-xs font-bold tracking-[0.14em] text-[#0052FF] mb-3">
+              <div className="text-xs font-bold tracking-[0.14em] text-[#0052FF] mb-2.5 sm:mb-3">
                 — Why BYOX?
               </div>
               <h2
                 className="font-display font-extrabold tracking-[-0.025em] text-[#070B14] leading-[1.06]"
-                style={{ fontSize: 'clamp(2.2rem, 3.6vw, 3.25rem)', textWrap: 'balance' }}
+                style={{ fontSize: 'clamp(1.9rem, 3.6vw, 3.25rem)', textWrap: 'balance' }}
               >
                 Your Growth,{' '}
                 <span className="text-[#0052FF]">Our Infrastructure</span>
               </h2>
             </div>
             <div className="lg:col-span-6 lg:pl-10">
-              <p className="text-base text-slate-600 leading-relaxed max-w-[540px]">
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-[540px]">
                 Built for serious media buyers, D2C brands, and agencies. Every user gets a self-service issuance panel, wallet ledger, multi-BM management, and complete activity visibility.
               </p>
             </div>
           </motion.div>
 
           {/* Asymmetric Bento Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
             {/* Large Interactive Replacement Card */}
             <motion.div
+              onMouseMove={handleCardSpotlight}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.55, ease: EASE_OUT }}
-              className="lg:col-span-7 rounded-3xl bg-[#F8FAFF] border border-slate-200/80 p-8 flex flex-col justify-between min-h-[300px]"
+              whileHover={{ y: -3 }}
+              className="byox-spotlight lg:col-span-7 rounded-3xl bg-[#F8FAFF] border border-slate-200/80 p-5 sm:p-8 flex flex-col justify-between sm:min-h-[300px] transition-shadow hover:shadow-[0_24px_60px_-28px_rgba(0,82,255,0.18)]"
             >
               <div>
-                <div className="w-11 h-11 rounded-2xl bg-[#0052FF] text-white flex items-center justify-center mb-5">
+                <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#0052FF] text-white flex items-center justify-center mb-4 sm:mb-5">
                   <RefreshCw className="w-5 h-5" />
                 </div>
-                <h3 className="font-display font-bold text-2xl text-[#070B14] mb-2">
+                <h3 className="font-display font-bold text-xl sm:text-2xl text-[#070B14] mb-2">
                   1 Account + 3 Replacements Included
                 </h3>
                 <p className="text-sm text-slate-600 max-w-[520px] leading-relaxed">
@@ -907,11 +1258,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
 
               {/* Interactive live mini demo */}
-              <div className="mt-7 p-4 rounded-2xl bg-white border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
+              <div className="mt-5 sm:mt-7 p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
                 <div className="flex items-center gap-3">
-                  <PlatformIcon platform="Meta" className="w-7 h-7" />
-                  <div>
-                    <div className="font-mono text-xs font-bold text-[#070B14]">
+                  <PlatformIcon platform="Meta" className="w-7 h-7 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="font-mono text-xs font-bold text-[#070B14] truncate">
                       {demoReplaced ? 'ACT-BH-904218 (Replaced)' : 'ACT-BH-482105'}
                     </div>
                     <div className="text-xs text-slate-500">
@@ -921,7 +1272,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
                 <button
                   onClick={() => setDemoReplaced((v) => !v)}
-                  className="px-4 py-2 rounded-xl bg-[#070B14] hover:bg-[#0052FF] text-white text-xs font-semibold transition-colors cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-[#070B14] hover:bg-[#0052FF] text-white text-xs font-semibold transition-colors cursor-pointer"
                 >
                   {demoReplaced ? 'Reset Demo' : 'Test Replacement'}
                 </button>
@@ -934,7 +1285,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.55, delay: 0.08, ease: EASE_OUT }}
-              className="lg:col-span-5 rounded-3xl bg-[#070B14] text-white p-8 flex flex-col justify-between min-h-[300px] relative overflow-hidden"
+              className="lg:col-span-5 rounded-3xl bg-[#070B14] text-white p-5 sm:p-8 flex flex-col justify-between sm:min-h-[300px] relative overflow-hidden"
             >
               <img
                 src={DARK_WAVE_ART}
@@ -943,24 +1294,24 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 className="absolute inset-0 w-full h-full object-cover opacity-55"
               />
               <div className="relative z-10">
-                <div className="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur text-white flex items-center justify-center mb-5">
+                <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/10 backdrop-blur text-white flex items-center justify-center mb-4 sm:mb-5">
                   <Layers className="w-5 h-5" />
                 </div>
-                <h3 className="font-display font-bold text-2xl mb-2">
+                <h3 className="font-display font-bold text-xl sm:text-2xl mb-2">
                   Up to 3 Business Manager IDs
                 </h3>
                 <p className="text-sm text-slate-300 leading-relaxed">
                   Share every issued agency account across your primary BM and two backup portfolios for instant team redundancy.
                 </p>
               </div>
-              <div className="relative z-10 mt-6 grid grid-cols-3 gap-2 font-mono text-[11px]">
-                <div className="rounded-xl bg-white/10 backdrop-blur border border-white/15 p-2.5 text-center">
+              <div className="relative z-10 mt-5 sm:mt-6 grid grid-cols-3 gap-1.5 sm:gap-2 font-medium text-[10.5px] sm:text-[11px]">
+                <div className="rounded-xl bg-white/10 backdrop-blur border border-white/15 px-1.5 py-2.5 text-center">
                   BM 1 · Main
                 </div>
-                <div className="rounded-xl bg-white/10 backdrop-blur border border-white/15 p-2.5 text-center">
+                <div className="rounded-xl bg-white/10 backdrop-blur border border-white/15 px-1.5 py-2.5 text-center">
                   BM 2 · Backup
                 </div>
-                <div className="rounded-xl bg-white/10 backdrop-blur border border-white/15 p-2.5 text-center">
+                <div className="rounded-xl bg-white/10 backdrop-blur border border-white/15 px-1.5 py-2.5 text-center">
                   BM 3 · Team
                 </div>
               </div>
@@ -990,10 +1341,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{ duration: 0.5, delay: i * 0.08, ease: EASE_OUT }}
-                className="lg:col-span-4 rounded-2xl border border-slate-200/80 bg-white p-6 hover:border-[#0052FF]/40 transition-colors"
+                className="lg:col-span-4 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 hover:border-[#0052FF]/40 transition-colors"
               >
-                <div className="font-mono text-sm font-bold text-[#0052FF] mb-3">{step.num}</div>
-                <h4 className="font-display font-bold text-lg text-[#070B14] mb-1.5">
+                <div className="font-mono text-sm font-bold text-[#0052FF] mb-2 sm:mb-3">{step.num}</div>
+                <h4 className="font-display font-bold text-base sm:text-lg text-[#070B14] mb-1.5">
                   {step.title}
                 </h4>
                 <p className="text-sm text-slate-600 leading-relaxed">{step.desc}</p>
@@ -1003,201 +1354,445 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* === Marketplace Catalog === */}
-      <section id="accounts" className="py-14 sm:py-24 bg-[#F8FAFF] border-t border-slate-100">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 mb-7 sm:mb-10">
-            <div>
-              <div className="text-xs font-bold tracking-[0.14em] text-[#0052FF] mb-2">
-                — BYOX SERVICES CATALOG
+      {/* === 15-Minute Agency Access Dark Spotlight Card === */}
+      <section className="py-8 sm:py-16 bg-white">
+        <div className="max-w-[1260px] mx-auto px-3.5 sm:px-6">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.65, ease: EASE_OUT }}
+            className="relative overflow-hidden rounded-[24px] sm:rounded-[34px] bg-[#070B14] border border-[#0052FF]/25 px-5 py-8 sm:px-12 sm:py-14 lg:px-14 lg:py-16 shadow-[0_28px_72px_-28px_rgba(0,82,255,0.32)]"
+          >
+            {/* Brand ambient top-right royal blue glow + subtle emerald depth */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 -right-16 w-[300px] sm:w-[460px] h-[260px] sm:h-[380px] rounded-full bg-[#0052FF]/38 blur-[95px] sm:blur-[115px]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-0 right-1/3 w-[220px] sm:w-[300px] h-[180px] sm:h-[220px] rounded-full bg-[#26A17B]/14 blur-[80px] sm:blur-[95px]"
+            />
+
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-12 items-center">
+              {/* Left Copy & Action Column */}
+              <div className="lg:col-span-6 text-left">
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-3 py-1.5 text-[10px] sm:text-[11px] font-semibold tracking-[0.08em] sm:tracking-[0.09em] uppercase text-white/90 mb-5 sm:mb-7">
+                  <span className="h-2 w-2 rounded-full bg-[#26A17B] shrink-0" />
+                  <span>Meta Agency Ad Accounts &middot; 24/7</span>
+                </div>
+
+                <h2 className="font-display font-bold text-[32px] sm:text-[50px] lg:text-[56px] leading-[1.05] tracking-[-0.03em] text-white">
+                  Agency ad
+                  <br />
+                  account access
+                  <br />
+                  in{' '}
+                  <span className="bg-gradient-to-r from-[#3B82F6] to-[#60A5FA] bg-clip-text text-transparent">
+                    15 minutes.
+                  </span>
+                </h2>
+
+                <p className="mt-4 sm:mt-6 max-w-[460px] text-[14px] sm:text-[16.5px] leading-[1.6] text-slate-300/80">
+                  Get a USD Meta agency ad account shared straight to your Business Manager. Account
+                  disabled? Get a replacement from your pool. Need more budget? Top up with USDT
+                  anytime.
+                </p>
+
+                <div className="mt-6 sm:mt-9 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-4 sm:gap-6">
+                  <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => {
+                      const agencyPkg =
+                        CATALOG_PACKAGES.find((p) => p.id === 'meta-blackhat-agency') ||
+                        CATALOG_PACKAGES[0];
+                      onSelectPackage(agencyPkg);
+                    }}
+                    className="byox-btn-shine group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-[#0052FF] to-[#1B6BFF] hover:from-[#1460FF] hover:to-[#2B78FF] px-6 sm:px-7 py-3.5 text-[14.5px] sm:text-[15px] font-semibold text-white shadow-[0_14px_36px_-10px_rgba(0,82,255,0.68)] transition-all cursor-pointer"
+                  >
+                    Get agency account
+                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                  </motion.button>
+
+                  <a
+                    href="#why"
+                    className="group inline-flex items-center justify-center sm:justify-start gap-1.5 text-[14.5px] sm:text-[15px] font-semibold text-white/95 underline underline-offset-8 decoration-white/30 hover:decoration-[#60A5FA] hover:text-white transition-colors"
+                  >
+                    How it works
+                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                  </a>
+                </div>
+
+                <p className="mt-5 sm:mt-7 text-[12px] sm:text-[13px] text-slate-400 text-center sm:text-left">
+                  Packages from $20 USDT &middot; Pay via TRC20 or BEP20
+                </p>
+              </div>
+
+              {/* Right 2x2 Feature Card Grid */}
+              <div className="lg:col-span-6 grid grid-cols-2 gap-3 sm:gap-5">
+                {[
+                  {
+                    featured: true,
+                    icon: Timer,
+                    metric: '15 min',
+                    title: 'Ad account access',
+                    desc: 'Account shared to your BM within 15 minutes of payment.',
+                  },
+                  {
+                    featured: false,
+                    icon: RefreshCw,
+                    metric: 'Fast',
+                    title: 'Replacement',
+                    desc: 'Account disabled? Request a new one — 3 replacements included.',
+                  },
+                  {
+                    featured: false,
+                    icon: Zap,
+                    metric: 'Instant',
+                    title: 'Top-up',
+                    desc: 'Add USDT to your wallet and fund new orders right away.',
+                  },
+                  {
+                    featured: false,
+                    icon: Clock,
+                    metric: '24/7',
+                    title: 'Always on',
+                    desc: 'Access, replacement and USDT wallet requests run day and night.',
+                  },
+                ].map((card, idx) => {
+                  const CardIcon = card.icon;
+                  return (
+                    <motion.div
+                      key={card.title}
+                      initial={{ opacity: 0, y: 18 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{ duration: 0.45, delay: 0.08 + idx * 0.07, ease: EASE_OUT }}
+                      whileHover={{ y: -4 }}
+                      className={
+                        card.featured
+                          ? 'rounded-[18px] sm:rounded-[22px] bg-gradient-to-br from-[#0052FF] to-[#003ECC] p-4 sm:p-7 text-white shadow-[0_18px_40px_-14px_rgba(0,82,255,0.6)] transition-shadow hover:shadow-[0_24px_48px_-14px_rgba(0,82,255,0.78)]'
+                          : 'rounded-[18px] sm:rounded-[22px] border border-white/[0.1] bg-white/[0.04] backdrop-blur-md p-4 sm:p-7 text-white transition-colors hover:border-[#3B82F6]/35 hover:bg-white/[0.065]'
+                      }
+                    >
+                      <div
+                        className={
+                          card.featured
+                            ? 'w-9 h-9 sm:w-11 sm:h-11 rounded-[10px] sm:rounded-[12px] bg-white/18 border border-white/25 flex items-center justify-center mb-4 sm:mb-6'
+                            : 'w-9 h-9 sm:w-11 sm:h-11 rounded-[10px] sm:rounded-[12px] bg-[#0052FF]/15 border border-[#3B82F6]/25 flex items-center justify-center mb-4 sm:mb-6 text-[#60A5FA]'
+                        }
+                      >
+                        <CardIcon className="w-4 h-4 sm:w-5 sm:h-5" />
+                      </div>
+                      <div className="font-display font-bold text-[22px] sm:text-[32px] leading-none tracking-[-0.025em]">
+                        {card.metric}
+                      </div>
+                      <div className="mt-1.5 sm:mt-2.5 text-[13px] sm:text-[14.5px] font-bold text-white leading-snug">
+                        {card.title}
+                      </div>
+                      <p
+                        className={
+                          card.featured
+                            ? 'mt-1.5 sm:mt-2 text-[11.5px] sm:text-[13.5px] leading-[1.45] sm:leading-[1.55] text-white/90'
+                            : 'mt-1.5 sm:mt-2 text-[11.5px] sm:text-[13.5px] leading-[1.45] sm:leading-[1.55] text-slate-300/70'
+                        }
+                      >
+                        {card.desc}
+                      </p>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* === Animated Sliding Services Showcase === */}
+      <section
+        id="accounts"
+        onMouseEnter={() => setSliderPaused(true)}
+        onMouseLeave={() => setSliderPaused(false)}
+        onTouchStart={() => setSliderPaused(true)}
+        className="relative py-16 sm:py-24 bg-[#F8FAFF] border-t border-slate-100 overflow-hidden"
+      >
+        {/* Soft ambient depth behind the carousel */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/4 w-[520px] h-[280px] rounded-full bg-[#0052FF]/8 blur-[120px]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 right-1/4 w-[460px] h-[260px] rounded-full bg-[#FF5B22]/8 blur-[120px]"
+        />
+
+        <div className="relative z-10 max-w-[1380px] mx-auto px-4 sm:px-6">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 mb-7 sm:mb-9">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.55, ease: EASE_OUT }}
+            >
+              <div className="text-xs font-semibold text-[#0052FF] mb-2">
+                BYOX Services Catalog
               </div>
               <h2
-                className="font-display font-extrabold tracking-tight text-[#070B14] mb-2"
-                style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.75rem)' }}
+                className="font-display font-extrabold tracking-[-0.03em] text-[#070B14] mb-2 leading-[1.06]"
+                style={{ fontSize: 'clamp(1.85rem, 3.4vw, 3rem)', textWrap: 'balance' }}
               >
                 Agency Accounts, FB Assets &amp; BMs
               </h2>
-              <p className="text-sm sm:text-base text-slate-600">
-                Meta Black Hat Agency ($20 · 3 replacements), FB profiles, pages, and verified BMs ready to order with USDT.
+              <p className="text-sm sm:text-base text-slate-600 max-w-[560px]">
+                Swipe or browse all verified Meta services — settled seamlessly in USDT with fast setup inside your dashboard.
               </p>
-            </div>
+            </motion.div>
 
-            <div className="w-full lg:w-auto overflow-x-auto no-scrollbar -mx-1 px-1">
-              <div className="inline-flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl shadow-xs whitespace-nowrap">
-                {(
-                  [
-                    { id: 'All', label: 'All Services' },
-                    { id: 'Agency Accounts', label: 'Agency Accounts' },
-                    { id: 'FB Assets', label: 'FB Assets' },
-                    { id: 'Business Managers', label: 'Business Managers' },
-                  ] as const
-                ).map((tab) => (
-                  <button
-                    key={tab.id}
-                    onClick={() => setServiceFilter(tab.id)}
-                    className={`relative px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      serviceFilter === tab.id
-                        ? 'text-white'
-                        : 'text-slate-600 hover:text-[#070B14]'
-                    }`}
-                  >
-                    {serviceFilter === tab.id && (
-                      <motion.span
-                        layoutId="catalogFilterBg"
-                        transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                        className="absolute inset-0 bg-[#070B14] rounded-lg"
-                      />
-                    )}
-                    <span className="relative z-10">{tab.label}</span>
-                  </button>
-                ))}
+            <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+              {/* Filter Tabs */}
+              <div className="w-full lg:w-auto overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
+                <div className="inline-flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl shadow-xs whitespace-nowrap">
+                  {(
+                    [
+                      { id: 'All', label: 'All Services' },
+                      { id: 'Agency Accounts', label: 'Agency Accounts' },
+                      { id: 'FB Assets', label: 'FB Assets' },
+                      { id: 'Business Managers', label: 'Business Managers' },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setServiceFilter(tab.id)}
+                      className={`relative px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        serviceFilter === tab.id
+                          ? 'text-white'
+                          : 'text-slate-600 hover:text-[#070B14]'
+                      }`}
+                    >
+                      {serviceFilter === tab.id && (
+                        <motion.span
+                          layoutId="catalogFilterBg"
+                          transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                          className="absolute inset-0 bg-[#070B14] rounded-lg"
+                        />
+                      )}
+                      <span className="relative z-10">{tab.label}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
+
+              {/* Prev / Next Carousel Buttons */}
+              {filteredPackages.length > 1 && (
+                <div className="hidden sm:flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    aria-label="Previous service"
+                    onClick={() => scrollSliderTo(serviceSlideIdx - 1, filteredPackages.length)}
+                    className="w-10 h-10 rounded-full bg-white border border-slate-200 hover:border-[#0052FF] hover:text-[#0052FF] text-[#070B14] flex items-center justify-center shadow-xs transition-all cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next service"
+                    onClick={() => scrollSliderTo(serviceSlideIdx + 1, filteredPackages.length)}
+                    className="w-10 h-10 rounded-full bg-[#070B14] hover:bg-[#0052FF] text-white flex items-center justify-center shadow-xs transition-all cursor-pointer"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Supported High-Demand Niches Strip */}
-          <div className="flex items-center gap-2 mb-6 sm:mb-8 overflow-x-auto no-scrollbar pb-1">
-            <span className="text-xs font-semibold text-slate-500 mr-1 shrink-0">Niches:</span>
+          {/* Supported High-Demand Niches Strip (clean unboxed text) */}
+          <div className="flex flex-wrap items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 mb-6 sm:mb-8 text-xs font-medium text-slate-500">
+            <span className="font-semibold text-[#070B14]">Supported niches:</span>
             {['Trading', 'Stock market', 'Forex', 'Games', 'Health'].map((n, idx) => (
-              <motion.span
-                key={n}
-                initial={{ opacity: 0, y: 8 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.35, delay: idx * 0.05 }}
-                className="px-3 py-1 rounded-full bg-white border border-slate-200/90 text-xs font-semibold text-[#070B14] shadow-2xs shrink-0"
-              >
-                {n}
-              </motion.span>
+              <React.Fragment key={n}>
+                {idx > 0 && <span aria-hidden="true" className="text-slate-300">·</span>}
+                <span className="text-slate-700 font-medium">{n}</span>
+              </React.Fragment>
             ))}
           </div>
 
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={serviceFilter}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.28 }}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-            >
-              {filteredPackages.map((pkg, idx) => (
-                <motion.div
-                  key={pkg.id}
-                  initial={{ opacity: 0, y: 20, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ duration: 0.4, delay: idx * 0.05, ease: EASE_OUT }}
-                  whileHover={{ y: -6, scale: 1.01 }}
-                  className={`relative flex flex-col h-full rounded-2xl p-6 transition-shadow overflow-hidden ${
-                    pkg.recommended
-                      ? 'bg-[#070B14] text-white border-2 border-[#0052FF] shadow-[0_28px_70px_-24px_rgba(0,82,255,0.48)]'
-                      : 'bg-white text-[#070B14] border border-slate-200/80 hover:border-[#0052FF]/40 hover:shadow-[0_24px_60px_-28px_rgba(7,11,20,0.18)]'
+          {/* Smooth Horizontal Snap-Sliding Carousel */}
+          <div
+            ref={sliderRef}
+            className="flex items-stretch gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pb-4 pt-2 -mx-4 px-4 sm:mx-0 sm:px-0"
+          >
+            {filteredPackages.map((pkg, idx) => (
+              <motion.div
+                key={pkg.id}
+                onMouseMove={handleCardSpotlight}
+                initial={{ opacity: 0, y: 22, scale: 0.97 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.45, delay: Math.min(idx * 0.05, 0.25), ease: EASE_OUT }}
+                whileHover={{ y: -7 }}
+                className={`byox-spotlight snap-start shrink-0 w-[84vw] max-w-[360px] sm:max-w-none sm:w-[375px] lg:w-[395px] relative flex flex-col rounded-3xl p-5 sm:p-7 transition-shadow overflow-hidden ${
+                  pkg.recommended
+                    ? 'byox-hero-sheen bg-[#070B14] text-white border-2 border-[#0052FF] shadow-[0_32px_80px_-24px_rgba(0,82,255,0.5)]'
+                    : 'bg-white text-[#070B14] border border-slate-200/80 hover:border-[#0052FF]/45 hover:shadow-[0_28px_64px_-26px_rgba(7,11,20,0.2)]'
+                }`}
+              >
+                {pkg.recommended && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-20 -right-20 w-56 h-56 rounded-full bg-[#0052FF]/35 blur-3xl"
+                  />
+                )}
+                <div className="relative z-10 flex items-start justify-between gap-4 mb-5">
+                  <div
+                    className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
+                      pkg.recommended ? 'bg-white/10 border border-white/15' : 'bg-[#F4F7FC]'
+                    }`}
+                  >
+                    <PlatformIcon platform={pkg.platform} className="w-7 h-7" />
+                  </div>
+                  <div className="text-right text-xs">
+                    <div
+                      className={`font-semibold ${
+                        pkg.recommended ? 'text-[#60A5FA]' : 'text-[#0052FF]'
+                      }`}
+                    >
+                      {pkg.badge || pkg.platform}
+                    </div>
+                    <div className={pkg.recommended ? 'text-slate-400' : 'text-slate-500'}>
+                      {pkg.deliveryTime} setup
+                    </div>
+                  </div>
+                </div>
+
+                <h3
+                  className={`relative z-10 font-display font-bold text-xl mb-1.5 leading-snug ${
+                    pkg.recommended ? 'text-white' : 'text-[#070B14]'
                   }`}
                 >
-                  {pkg.recommended && (
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -top-20 -right-20 w-52 h-52 rounded-full bg-[#0052FF]/35 blur-3xl"
+                  {pkg.title}
+                </h3>
+                <p
+                  className={`relative z-10 text-sm mb-5 leading-relaxed ${
+                    pkg.recommended ? 'text-slate-300' : 'text-slate-600'
+                  }`}
+                >
+                  {pkg.shortDesc}
+                </p>
+
+                <div
+                  className={`relative z-10 flex items-baseline gap-2.5 pb-5 mb-5 border-b ${
+                    pkg.recommended ? 'border-white/15' : 'border-slate-100'
+                  }`}
+                >
+                  <span className="font-display font-extrabold text-3xl sm:text-[34px] tabular-nums leading-none">
+                    {formatUsd(pkg.priceUsd).replace('.00', '')}
+                  </span>
+                  <span
+                    className={`text-xs font-medium tabular-nums ${
+                      pkg.recommended ? 'text-emerald-300' : 'text-slate-500'
+                    }`}
+                  >
+                    USDT ·{' '}
+                    {pkg.replacements > 0
+                      ? `1 active + ${pkg.replacements} repl.`
+                      : pkg.spendTier}
+                  </span>
+                </div>
+
+                <ul className="relative z-10 space-y-2.5 mb-7 flex-1">
+                  {pkg.features.map((feat) => (
+                    <li
+                      key={feat}
+                      className={`flex items-start gap-2.5 text-sm ${
+                        pkg.recommended ? 'text-slate-200' : 'text-slate-700'
+                      }`}
+                    >
+                      <Check
+                        className={`w-4 h-4 mt-0.5 shrink-0 ${
+                          pkg.recommended ? 'text-emerald-400' : 'text-[#0052FF]'
+                        }`}
+                      />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <button
+                  type="button"
+                  onClick={() => onSelectPackage(pkg)}
+                  className={`relative z-10 byox-btn-shine w-full py-3.5 px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                    pkg.recommended
+                      ? 'bg-[#FF5B22] text-white hover:bg-[#E64D17]'
+                      : 'bg-[#070B14] text-white hover:bg-[#0052FF]'
+                  }`}
+                >
+                  {pkg.category === 'Agency Accounts' ? 'Issue Account' : 'Order Service'}
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </motion.div>
+            ))}
+          </div>
+
+          {/* Interactive Slide Progress Dots + Mobile Arrows */}
+          {filteredPackages.length > 1 && (
+            <div className="mt-5 sm:mt-6 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                {filteredPackages.map((pkg, idx) => {
+                  const active = idx === serviceSlideIdx;
+                  return (
+                    <button
+                      key={pkg.id}
+                      type="button"
+                      aria-label={`Slide to ${pkg.title}`}
+                      onClick={() => scrollSliderTo(idx, filteredPackages.length)}
+                      className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                        active
+                          ? 'w-7 sm:w-8 bg-[#0052FF]'
+                          : 'w-2 bg-slate-300 hover:bg-slate-400'
+                      }`}
                     />
-                  )}
-                  <div className="relative z-10 flex items-start justify-between gap-4 mb-5">
-                    <div
-                      className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-                        pkg.recommended ? 'bg-white/10 border border-white/15' : 'bg-[#F4F7FC]'
-                      }`}
-                    >
-                      <PlatformIcon platform={pkg.platform} className="w-7 h-7" />
-                    </div>
-                    <div className="text-right text-xs">
-                      <div
-                        className={`font-bold ${
-                          pkg.recommended ? 'text-[#60A5FA]' : 'text-[#0052FF]'
-                        }`}
-                      >
-                        {pkg.badge || pkg.platform}
-                      </div>
-                      <div className={pkg.recommended ? 'text-slate-400' : 'text-slate-500'}>
-                        {pkg.deliveryTime} issue
-                      </div>
-                    </div>
-                  </div>
-
-                  <h3
-                    className={`relative z-10 font-display font-bold text-xl mb-1.5 ${
-                      pkg.recommended ? 'text-white' : 'text-[#070B14]'
-                    }`}
-                  >
-                    {pkg.title}
-                  </h3>
-                  <p
-                    className={`relative z-10 text-sm mb-5 leading-relaxed ${
-                      pkg.recommended ? 'text-slate-300' : 'text-slate-600'
-                    }`}
-                  >
-                    {pkg.shortDesc}
-                  </p>
-
-                  <div
-                    className={`relative z-10 flex items-baseline gap-2.5 pb-5 mb-5 border-b ${
-                      pkg.recommended ? 'border-white/15' : 'border-slate-100'
-                    }`}
-                  >
-                    <span className="font-display font-extrabold text-3xl tabular-nums">
-                      {formatUsd(pkg.priceUsd).replace('.00', '')}
-                    </span>
-                    <span
-                      className={`font-mono text-xs tabular-nums ${
-                        pkg.recommended ? 'text-emerald-300' : 'text-slate-500'
-                      }`}
-                    >
-                      USDT ·{' '}
-                      {pkg.replacements > 0
-                        ? `${pkg.replacements} replacements`
-                        : pkg.spendTier}
-                    </span>
-                  </div>
-
-                  <ul className="relative z-10 space-y-2.5 mb-7 flex-1">
-                    {pkg.features.map((feat) => (
-                      <li
-                        key={feat}
-                        className={`flex items-start gap-2.5 text-sm ${
-                          pkg.recommended ? 'text-slate-200' : 'text-slate-700'
-                        }`}
-                      >
-                        <Check
-                          className={`w-4 h-4 mt-0.5 shrink-0 ${
-                            pkg.recommended ? 'text-emerald-400' : 'text-[#0052FF]'
-                          }`}
-                        />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-
+                  );
+                })}
+              </div>
+              <div className="flex items-center gap-2.5 text-xs font-medium text-slate-500">
+                <span className="tabular-nums">
+                  {serviceSlideIdx + 1} / {filteredPackages.length}
+                </span>
+                <span aria-hidden="true" className="hidden sm:inline text-slate-300">·</span>
+                <span className="hidden sm:inline">{sliderPaused ? 'Paused' : 'Auto-sliding'}</span>
+                <div className="flex sm:hidden items-center gap-1.5 ml-1">
                   <button
-                    onClick={() => onSelectPackage(pkg)}
-                    className={`relative z-10 byox-btn-shine w-full py-3.5 px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
-                      pkg.recommended
-                        ? 'bg-[#FF5B22] text-white hover:bg-[#E64D17]'
-                        : 'bg-[#070B14] text-white hover:bg-[#0052FF]'
-                    }`}
+                    type="button"
+                    aria-label="Previous service"
+                    onClick={() => scrollSliderTo(serviceSlideIdx - 1, filteredPackages.length)}
+                    className="w-8 h-8 rounded-full bg-white border border-slate-200 text-[#070B14] flex items-center justify-center active:scale-95 cursor-pointer"
                   >
-                    {pkg.category === 'Agency Accounts' ? 'Issue Account' : 'Order Service'}
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next service"
+                    onClick={() => scrollSliderTo(serviceSlideIdx + 1, filteredPackages.length)}
+                    className="w-8 h-8 rounded-full bg-[#070B14] text-white flex items-center justify-center active:scale-95 cursor-pointer"
+                  >
                     <ChevronRight className="w-4 h-4" />
                   </button>
-                </motion.div>
-              ))}
-            </motion.div>
-          </AnimatePresence>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
       {/* === FAQ + Support Split === */}
-      <section id="support" className="py-24 bg-white">
-        <div className="max-w-[1380px] mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-14">
+      <section id="support" className="py-14 sm:py-24 bg-white">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 sm:gap-14">
           <div className="lg:col-span-6">
-            <h2 className="font-display font-extrabold text-3xl text-[#070B14] mb-6">
+            <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#070B14] mb-5 sm:mb-6">
               Frequently asked questions
             </h2>
             <div className="divide-y divide-slate-200 border-t border-b border-slate-200">
@@ -1298,7 +1893,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
                 <button
                   type="submit"
-                  className="byox-btn-shine inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-[#070B14] text-white text-sm font-semibold hover:bg-[#0052FF] transition-colors cursor-pointer"
+                  className="byox-btn-shine w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 sm:py-3 rounded-xl bg-[#070B14] text-white text-sm font-semibold hover:bg-[#0052FF] transition-colors cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
                   Send Message
@@ -1492,7 +2087,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 mb-2">
                   Gateway Terms
                 </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-300 font-mono tabular-nums">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium text-slate-300 tabular-nums">
                   <span>Fee: {USDT_FEE_PERCENT}%</span>
                   <span className="text-white/20">•</span>
                   <span>Min: ${USDT_MIN_DEPOSIT_USD}</span>
@@ -1526,11 +2121,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           {/* Oversized Architectural Watermark */}
           <div
             aria-hidden="true"
-            className="select-none pointer-events-none overflow-hidden -mb-4 sm:-mb-7 lg:-mb-10 pt-2 text-center"
+            className="select-none pointer-events-none overflow-hidden -mb-2 sm:-mb-7 lg:-mb-10 pt-2 pb-[env(safe-area-inset-bottom)] text-center"
           >
             <div
               className="font-display font-extrabold tracking-[0.14em] leading-[0.82] text-transparent bg-clip-text bg-gradient-to-b from-white/[0.08] to-white/[0.01]"
-              style={{ fontSize: 'clamp(4.2rem, 16vw, 13.5rem)' }}
+              style={{ fontSize: 'clamp(3.4rem, 16vw, 13.5rem)' }}
             >
               BYOX
             </div>

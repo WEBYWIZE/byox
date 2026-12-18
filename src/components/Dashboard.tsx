@@ -48,8 +48,6 @@ import {
   Tooltip,
   CartesianGrid,
 } from 'recharts';
-import { sendEmailVerification } from 'firebase/auth';
-import { auth } from '../lib/firebase';
 import {
   ActivityCategory,
   ActivityLog,
@@ -257,7 +255,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [ledgerSearch, setLedgerSearch] = useState('');
 
   const isAdmin = profile.role === 'admin';
-  const emailUnverified = auth.currentUser && !auth.currentUser.emailVerified;
 
   const ordersBySection = useMemo(() => {
     const grouped: Record<ServiceSectionKey, AgencyAdAccount[]> = {
@@ -742,7 +739,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       {/* Sidebar */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 lg:z-20 h-screen w-[264px] shrink-0 bg-white dark:bg-[#0B101B] border-r border-slate-200/80 dark:border-slate-800/80 flex flex-col transition-transform duration-200 ${
+        className={`fixed lg:sticky top-0 left-0 z-50 lg:z-20 h-[100dvh] lg:h-screen w-[min(82vw,280px)] lg:w-[264px] shrink-0 bg-white dark:bg-[#0B101B] border-r border-slate-200/80 dark:border-slate-800/80 flex flex-col pb-[env(safe-area-inset-bottom)] lg:pb-0 transition-transform duration-200 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
@@ -866,7 +863,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-10 h-[60px] sm:h-[68px] bg-white/90 dark:bg-[#0B101B]/90 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 px-3.5 sm:px-8 flex items-center justify-between gap-2 sm:gap-4">
+        <header className="sticky top-0 z-30 h-[60px] sm:h-[68px] bg-white/95 dark:bg-[#0B101B]/95 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 px-3.5 sm:px-8 flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               onClick={() => setSidebarOpen(true)}
@@ -912,37 +909,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </header>
 
-        {emailUnverified && (
-          <div className="bg-blue-50 dark:bg-blue-950/40 border-b border-blue-200/70 dark:border-blue-900 px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-900 dark:text-blue-200">
-            <span>
-              Verify your email ({profile.email}) to unlock full verified owner permissions.
-            </span>
-            <button
-              onClick={async () => {
-                if (auth.currentUser) {
-                  await sendEmailVerification(auth.currentUser).catch(() => {});
-                  onNotify('Verification email sent!');
-                }
-              }}
-              className="font-semibold underline hover:text-[#0052FF] cursor-pointer"
-            >
-              Resend link
-            </button>
-          </div>
-        )}
-
-        <main className="relative flex-1 p-3.5 sm:p-8 pb-24 lg:pb-10 max-w-[1360px] w-full mx-auto">
+        <main className="relative z-0 isolate flex-1 p-3.5 sm:p-8 pb-[max(6rem,env(safe-area-inset-bottom))] lg:pb-10 max-w-[1360px] w-full mx-auto">
           {/* Architectural canvas grid + drifting atmospheric ambient aura */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 -top-8 h-[480px] overflow-hidden -z-0"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[480px] overflow-hidden -z-10"
           >
             <div className="byox-canvas-grid absolute inset-0 opacity-90" />
             <div className="animate-byox-ambient absolute left-[6%] -top-28 w-[460px] h-[300px] rounded-full bg-[#0052FF]/12 dark:bg-[#0052FF]/18 blur-[110px]" />
             <div className="animate-byox-ambient-alt absolute right-[4%] -top-16 w-[420px] h-[280px] rounded-full bg-[#26A17B]/10 dark:bg-[#26A17B]/14 blur-[105px]" />
             <div className="animate-byox-ambient absolute left-[42%] top-6 w-[280px] h-[200px] rounded-full bg-[#FF5B22]/7 dark:bg-[#FF5B22]/10 blur-[100px]" />
           </div>
-          <div className="relative z-10">
+          <div className="relative z-0">
           {loading ? (
             <div className="space-y-4">
               <div className="h-32 rounded-3xl byox-shimmer" />
@@ -2640,39 +2618,39 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         />
                         <div className="absolute inset-0 bg-gradient-to-br from-[#070B14]/94 via-[#070B14]/65 to-[#070B14]/28" />
 
-                        <div className="relative z-10 flex items-start justify-between gap-4">
-                          <div>
+                        <div className="relative z-10 flex items-start justify-between gap-3 sm:gap-4">
+                          <div className="min-w-0">
                             <div className="text-xs font-semibold text-emerald-300">
                               Available USDT Balance
                             </div>
-                            <div className="font-mono font-extrabold text-4xl sm:text-5xl tracking-tight tabular-nums mt-2">
+                            <div className="font-mono font-extrabold text-3xl sm:text-5xl tracking-tight tabular-nums mt-2 truncate">
                               <AnimatedNumber value={profile.walletUsd} formatter={formatUsd} />
                             </div>
-                            <p className="text-xs text-slate-300 mt-2">
+                            <p className="text-[11px] sm:text-xs text-slate-300 mt-2">
                               TRC20 &amp; BEP20 settlement · {USDT_FEE_PERCENT}% deposit fee · Min ${USDT_MIN_DEPOSIT_USD}
                             </p>
                           </div>
-                          <div className="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur border border-white/15 flex items-center justify-center shrink-0">
-                            <Wallet className="w-6 h-6 text-emerald-300" />
+                          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white/10 backdrop-blur border border-white/15 flex items-center justify-center shrink-0">
+                            <Wallet className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-300" />
                           </div>
                         </div>
 
-                        <div className="relative z-10 grid grid-cols-3 gap-3 pt-5 border-t border-white/12">
-                          <div>
-                            <div className="text-[11px] text-slate-400">Deposited</div>
-                            <div className="font-mono font-bold text-base sm:text-lg text-emerald-300 tabular-nums mt-0.5">
+                        <div className="relative z-10 grid grid-cols-3 gap-2 sm:gap-3 pt-4 sm:pt-5 border-t border-white/12">
+                          <div className="min-w-0">
+                            <div className="text-[10.5px] sm:text-[11px] text-slate-400">Deposited</div>
+                            <div className="font-mono font-bold text-sm sm:text-lg text-emerald-300 tabular-nums mt-0.5 truncate">
                               {formatUsd(walletTotals.deposited)}
                             </div>
                           </div>
-                          <div>
-                            <div className="text-[11px] text-slate-400">Withdrawn</div>
-                            <div className="font-mono font-bold text-base sm:text-lg text-white tabular-nums mt-0.5">
+                          <div className="min-w-0">
+                            <div className="text-[10.5px] sm:text-[11px] text-slate-400">Withdrawn</div>
+                            <div className="font-mono font-bold text-sm sm:text-lg text-white tabular-nums mt-0.5 truncate">
                               {formatUsd(walletTotals.withdrawn)}
                             </div>
                           </div>
-                          <div>
-                            <div className="text-[11px] text-slate-400">Orders spent</div>
-                            <div className="font-mono font-bold text-base sm:text-lg text-blue-300 tabular-nums mt-0.5">
+                          <div className="min-w-0">
+                            <div className="text-[10.5px] sm:text-[11px] text-slate-400">Orders spent</div>
+                            <div className="font-mono font-bold text-sm sm:text-lg text-blue-300 tabular-nums mt-0.5 truncate">
                               {formatUsd(walletTotals.spent)}
                             </div>
                           </div>

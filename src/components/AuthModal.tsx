@@ -134,7 +134,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 20 }}
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full max-w-[920px] max-h-[94dvh] overflow-y-auto grid grid-cols-1 md:grid-cols-12 bg-white dark:bg-slate-900 rounded-t-[24px] sm:rounded-[28px] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.55)] border border-slate-200/80 dark:border-slate-800"
+            className="relative z-10 w-full max-w-[920px] max-h-[94dvh] overflow-y-auto overscroll-contain grid grid-cols-1 md:grid-cols-12 bg-white dark:bg-slate-900 rounded-t-[24px] sm:rounded-[28px] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.55)] border border-slate-200/80 dark:border-slate-800 pb-[env(safe-area-inset-bottom)]"
           >
             {/* Left Bespoke 3D Sapphire Glass Showcase */}
             <div className="hidden md:flex md:col-span-5 relative bg-[#070B14] text-white p-8 flex-col justify-between overflow-hidden">
