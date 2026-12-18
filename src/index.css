@@ -1,0 +1,337 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-byox-blue: #0052FF;
+  --color-byox-blue-dark: #003ECC;
+  --color-byox-ink: #070B14;
+  --color-byox-surface: #F4F7FC;
+  --color-byox-orange: #FF5B22;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button, a {
+    touch-action: manipulation;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  @media (max-width: 640px) {
+    input, select, textarea {
+      font-size: 16px;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bespoke human-crafted editorial fintech typography for BYOX Dashboard */
+.byox-dashboard {
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-family: "DM Sans", system-ui, sans-serif;
+  font-optical-sizing: auto;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.008em;
+}
+
+.byox-dashboard h1,
+.byox-dashboard h2,
+.byox-dashboard h3,
+.byox-dashboard h4,
+.byox-dashboard .font-display {
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  font-optical-sizing: auto;
+}
+
+.byox-dashboard h1 {
+  letter-spacing: -0.03em;
+}
+
+.byox-dashboard h2,
+.byox-dashboard h3 {
+  letter-spacing: -0.02em;
+}
+
+.byox-dashboard .font-mono {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.perspective-stage {
+  perspective: 1400px;
+}
+
+/* Smooth custom scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(7, 11, 20, 0.14);
+  border-radius: 9999px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(248, 250, 252, 0.18);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 82, 255, 0.5);
+}
+
+/* Premium ambient & motion keyframes */
+@keyframes byoxFloatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg);
+  }
+  50% {
+    transform: translate3d(0, -12px, 0) rotate(-1deg);
+  }
+}
+
+@keyframes byoxFloatAlt {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(5deg);
+  }
+  50% {
+    transform: translate3d(0, -16px, 0) rotate(9deg);
+  }
+}
+
+@keyframes byoxMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes byoxShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes byoxShineSweep {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+.animate-byox-float {
+  animation: byoxFloatSlow 6s ease-in-out infinite;
+}
+
+.animate-byox-float-alt {
+  animation: byoxFloatAlt 7.2s ease-in-out infinite;
+}
+
+.animate-byox-marquee {
+  display: flex;
+  width: max-content;
+  animation: byoxMarquee 28s linear infinite;
+}
+
+.animate-byox-marquee:hover {
+  animation-play-state: paused;
+}
+
+.byox-shimmer {
+  background: linear-gradient(90deg, rgba(0,82,255,0.04) 25%, rgba(0,82,255,0.12) 50%, rgba(0,82,255,0.04) 75%);
+  background-size: 200% 100%;
+  animation: byoxShimmer 1.6s linear infinite;
+}
+
+.byox-btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.byox-btn-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+  transform: translateX(-140%) skewX(-18deg);
+}
+
+.byox-btn-shine:hover::after {
+  animation: byoxShineSweep 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Luxury dashboard workspace animations (compositor-only) */
+@keyframes byoxAmbientDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(28px, 14px, 0) scale(1.08);
+    opacity: 0.95;
+  }
+}
+
+@keyframes byoxAmbientDriftAlt {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translate3d(-24px, 18px, 0) scale(1.1);
+    opacity: 0.9;
+  }
+}
+
+@keyframes byoxHeroSheen {
+  0% {
+    transform: translate3d(-120%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.55;
+  }
+  42% {
+    transform: translate3d(260%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+.animate-byox-ambient {
+  animation: byoxAmbientDrift 14s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-byox-ambient-alt {
+  animation: byoxAmbientDriftAlt 18s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.byox-hero-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.byox-hero-sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  pointer-events: none;
+  z-index: 5;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.08),
+    rgba(96, 165, 250, 0.14),
+    rgba(255, 255, 255, 0.06),
+    transparent
+  );
+  animation: byoxHeroSheen 10s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* Pointer-tracking spotlight surface */
+.byox-spotlight {
+  position: relative;
+  overflow: hidden;
+}
+
+.byox-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    var(--spot-color, rgba(0, 82, 255, 0.09)),
+    transparent 58%
+  );
+}
+
+.byox-spotlight:hover::after {
+  opacity: 1;
+}
+
+/* Subtle architectural grid overlay inside dashboard canvas */
+.byox-canvas-grid {
+  background-image:
+    linear-gradient(to right, rgba(7, 11, 20, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(7, 11, 20, 0.032) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, #000 35%, transparent 100%);
+}
+
+.dark .byox-canvas-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-byox-float,
+  .animate-byox-float-alt,
+  .animate-byox-marquee,
+  .animate-byox-ambient,
+  .animate-byox-ambient-alt,
+  .byox-shimmer,
+  .byox-hero-sheen::before {
+    animation: none !important;
+  }
+  .byox-spotlight::after {
+    display: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

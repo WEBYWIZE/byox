@@ -1,0 +1,345 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === Global Primitives ===
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email is string &&
+         request.auth.token.email.lower() == 'riteshkmar2005@gmail.com' &&
+         request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(ownerUid) {
+      return isSignedIn() && request.auth.uid == ownerUid;
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isStringMax(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    // === Entity Validation Blueprints ===
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'email', 'role', 'status',
+        'walletInr', 'walletUsd', 'accountsIssued',
+        'createdAt', 'lastLoginAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'displayName', 'email', 'role', 'status',
+        'walletInr', 'walletUsd', 'accountsIssued',
+        'createdAt', 'lastLoginAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      isNonEmptyString(data.displayName, 80) &&
+      isNonEmptyString(data.email, 160) &&
+      data.role in ['user', 'admin'] &&
+      data.status in ['active', 'suspended'] &&
+      data.walletInr is number && data.walletInr >= 0 && data.walletInr <= 50000000 &&
+      data.walletUsd is number && data.walletUsd >= 0 && data.walletUsd <= 600000 &&
+      data.accountsIssued is number && data.accountsIssued >= 0 && data.accountsIssued <= 10000 &&
+      data.createdAt is timestamp &&
+      data.lastLoginAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdAccount(data) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'ownerEmail', 'clientName', 'accountName',
+        'platform', 'niche', 'currency', 'timezone', 'bmIds',
+        'status', 'replacementsRemaining', 'priceInr',
+        'externalAccountId', 'planLabel', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'ownerId', 'ownerEmail', 'clientName', 'accountName',
+        'platform', 'niche', 'currency', 'timezone', 'bmIds',
+        'status', 'replacementsRemaining', 'priceInr',
+        'externalAccountId', 'planLabel', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.ownerId) &&
+      isNonEmptyString(data.ownerEmail, 160) &&
+      isNonEmptyString(data.clientName, 80) &&
+      isNonEmptyString(data.accountName, 100) &&
+      data.platform in ['Meta', 'Google', 'TikTok'] &&
+      isNonEmptyString(data.niche, 60) &&
+      data.currency in ['USD', 'INR', 'EUR', 'GBP', 'AED'] &&
+      isNonEmptyString(data.timezone, 60) &&
+      data.bmIds is list && data.bmIds.size() >= 1 && data.bmIds.size() <= 3 &&
+      data.bmIds[0] is string && data.bmIds[0].size() >= 1 && data.bmIds[0].size() <= 40 &&
+      data.status in ['pending', 'active', 'replacement_requested', 'replaced', 'suspended'] &&
+      data.replacementsRemaining is number && data.replacementsRemaining >= 0 && data.replacementsRemaining <= 10 &&
+      data.priceInr is number && data.priceInr >= 0 && data.priceInr <= 500000 &&
+      isStringMax(data.externalAccountId, 64) &&
+      isNonEmptyString(data.planLabel, 80) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'ownerEmail', 'type', 'amountInr', 'amountUsd',
+        'feeAmount', 'method', 'description', 'status', 'referenceId', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'ownerId', 'ownerEmail', 'type', 'amountInr', 'amountUsd',
+        'feeAmount', 'method', 'description', 'status', 'referenceId',
+        'txHash', 'toAddress', 'network', 'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.ownerId) &&
+      isNonEmptyString(data.ownerEmail, 160) &&
+      data.type in ['topup', 'purchase', 'refund', 'replacement', 'withdraw'] &&
+      data.amountInr is number && data.amountInr >= -5000000 && data.amountInr <= 5000000 &&
+      data.amountUsd is number && data.amountUsd >= -60000 && data.amountUsd <= 60000 &&
+      data.feeAmount is number && data.feeAmount >= 0 && data.feeAmount <= 50000 &&
+      isNonEmptyString(data.method, 60) &&
+      isNonEmptyString(data.description, 200) &&
+      data.status in ['completed', 'pending', 'rejected'] &&
+      isNonEmptyString(data.referenceId, 80) &&
+      (!('txHash' in data) || isStringMax(data.txHash, 100)) &&
+      (!('toAddress' in data) || isStringMax(data.toAddress, 100)) &&
+      (!('network' in data) || data.network in ['TRC20', 'BEP20']) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll([
+        'id', 'actorId', 'actorEmail', 'actorName', 'action',
+        'category', 'target', 'details', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'actorId', 'actorEmail', 'actorName', 'action',
+        'category', 'target', 'details', 'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.actorId) &&
+      isNonEmptyString(data.actorEmail, 160) &&
+      isNonEmptyString(data.actorName, 80) &&
+      isNonEmptyString(data.action, 100) &&
+      data.category in ['auth', 'account', 'wallet', 'admin', 'marketplace'] &&
+      isNonEmptyString(data.target, 120) &&
+      isStringMax(data.details, 240) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidSellListing(data) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'ownerEmail', 'platform', 'accountTitle',
+        'monthlySpendLimit', 'askingPriceUsd', 'bmAge', 'notes',
+        'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'ownerId', 'ownerEmail', 'platform', 'accountTitle',
+        'monthlySpendLimit', 'askingPriceUsd', 'bmAge', 'notes',
+        'status', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.ownerId) &&
+      isNonEmptyString(data.ownerEmail, 160) &&
+      data.platform in ['Meta', 'Google', 'TikTok'] &&
+      isNonEmptyString(data.accountTitle, 100) &&
+      isNonEmptyString(data.monthlySpendLimit, 60) &&
+      data.askingPriceUsd is number && data.askingPriceUsd >= 1 && data.askingPriceUsd <= 100000 &&
+      isNonEmptyString(data.bmAge, 60) &&
+      isStringMax(data.notes, 400) &&
+      data.status in ['review', 'approved', 'rejected'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSupportTicket(data) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'email', 'subject', 'message', 'status', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'ownerId', 'email', 'subject', 'message', 'status', 'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.ownerId) &&
+      isNonEmptyString(data.email, 160) &&
+      isNonEmptyString(data.subject, 120) &&
+      isNonEmptyString(data.message, 800) &&
+      data.status in ['open', 'resolved'] &&
+      data.createdAt is timestamp;
+    }
+
+    // === Connectivity Check ===
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // === Admin Markers (server/console managed only) ===
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // === Users Collection (PII strictly restricted to owner or admin) ===
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(uid) && request.auth.uid == uid &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == uid &&
+        (incoming().role == 'user' || isAdmin()) &&
+        incoming().status == 'active' &&
+        incoming().accountsIssued == 0 &&
+        incoming().walletInr <= 500000 &&
+        incoming().walletUsd <= 6000 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(uid) && isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            request.auth.uid == uid &&
+            incoming().role == existing().role &&
+            incoming().status == existing().status && (
+              // Action: Profile or login timestamp refresh
+              incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'lastLoginAt', 'updatedAt']) ||
+              // Action: Account issuance balance deduction (non-admin cannot self-credit)
+              (incoming().diff(existing()).affectedKeys().hasOnly(['walletInr', 'walletUsd', 'accountsIssued', 'updatedAt']) &&
+               incoming().walletInr <= existing().walletInr &&
+               incoming().walletUsd <= existing().walletUsd &&
+               incoming().accountsIssued >= existing().accountsIssued)
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // === Agency Ad Accounts ===
+    match /adAccounts/{accountId} {
+      allow get: if isSignedIn() && isValidId(accountId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(accountId) &&
+        isValidAdAccount(incoming()) &&
+        incoming().id == accountId &&
+        incoming().ownerId == request.auth.uid &&
+        (incoming().status in ['pending', 'active'] || isAdmin()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(accountId) && isValidAdAccount(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().ownerEmail == existing().ownerEmail &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isOwner(existing().ownerId) &&
+            existing().status != 'replaced' &&
+            existing().status != 'suspended' && (
+              // Action: Request replacement on active account
+              (existing().status == 'active' &&
+               incoming().status == 'replacement_requested' &&
+               incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+              // Action: Update BM IDs or account label while pending
+              (existing().status == 'pending' &&
+               incoming().diff(existing()).affectedKeys().hasOnly(['bmIds', 'accountName', 'clientName', 'updatedAt']))
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(accountId);
+    }
+
+    // === Wallet Transactions (append-only for users) ===
+    match /transactions/{txId} {
+      allow get: if isSignedIn() && isValidId(txId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(txId) &&
+        isValidTransaction(incoming()) &&
+        incoming().id == txId &&
+        (incoming().ownerId == request.auth.uid || isAdmin()) &&
+        (isAdmin() || incoming().type != 'topup' || incoming().status == 'pending') &&
+        (isAdmin() || incoming().type != 'withdraw' || (incoming().status == 'pending' && incoming().amountUsd < 0 && incoming().amountInr < 0)) &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(txId) && isValidTransaction(incoming()) &&
+        existing().status == 'pending' &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'description']);
+      allow delete: if false;
+    }
+
+    // === Activity Logs (immutable audit trail) ===
+    match /activityLogs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (isOwner(existing().actorId) || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || existing().actorId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(logId) &&
+        isValidActivityLog(incoming()) &&
+        incoming().id == logId &&
+        incoming().actorId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // === Marketplace Sell Listings ===
+    match /sellListings/{listingId} {
+      allow get: if isSignedIn() && isValidId(listingId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(listingId) &&
+        isValidSellListing(incoming()) &&
+        incoming().id == listingId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'review' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(listingId) && isValidSellListing(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(listingId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // === Support Tickets ===
+    match /supportTickets/{ticketId} {
+      allow get: if isSignedIn() && isValidId(ticketId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(ticketId) &&
+        isValidSupportTicket(incoming()) &&
+        incoming().id == ticketId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(ticketId) && isValidSupportTicket(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(ticketId);
+    }
+  }
+}

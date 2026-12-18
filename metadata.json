@@ -1,0 +1,6 @@
+{
+  "name": "BYOX — Agency Ad Account Marketplace",
+  "description": "Verified Meta agency ad accounts, FB assets, and Business Managers marketplace with self-service issuance, replacements, email & password auth, USDT wallet management, user management, and real-time activity tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
