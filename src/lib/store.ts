@@ -3,7 +3,9 @@ import {
   doc,
   getDoc,
   getDocs,
+  increment,
   limit,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -25,6 +27,9 @@ import {
   ListingStatus,
   PlatformType,
   SellListing,
+  SupportChat,
+  SupportChatMessage,
+  SupportChatStatus,
   SupportTicket,
   TicketStatus,
   UserProfile,
@@ -958,54 +963,125 @@ export async function adminUpdateUser(
   targetUser: UserProfile,
   updates: { status?: UserStatus; role?: UserRole; addWalletInr?: number }
 ): Promise<void> {
-  const nextWalletInr = targetUser.walletInr + (updates.addWalletInr || 0);
+  const isTargetRootOwner =
+    targetUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+
+  if (updates.role && updates.role !== 'admin' && isTargetRootOwner) {
+    throw new Error('The root owner account cannot be demoted from admin.');
+  }
+  if (updates.role && updates.role !== 'admin' && targetUser.uid === admin.uid) {
+    throw new Error('You cannot remove your own admin access.');
+  }
+
+  const deltaInr = updates.addWalletInr || 0;
+  const nextWalletInr = Math.max(0, targetUser.walletInr + deltaInr);
   const nextWalletUsd = Number((nextWalletInr / INR_PER_USD).toFixed(2));
+  const actualDeltaInr = nextWalletInr - targetUser.walletInr;
+  const actualDeltaUsd = Number((actualDeltaInr / INR_PER_USD).toFixed(2));
+
   const payload: Record<string, unknown> = {
     updatedAt: serverTimestamp(),
   };
   if (updates.status) payload.status = updates.status;
   if (updates.role) payload.role = updates.role;
-  if (updates.addWalletInr) {
+  if (deltaInr !== 0) {
     payload.walletInr = nextWalletInr;
     payload.walletUsd = nextWalletUsd;
   }
 
   try {
-    await updateDoc(doc(db, 'users', targetUser.uid), payload);
-    if (updates.addWalletInr) {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'users', targetUser.uid), payload);
+
+    // Sync real Firestore admin privileges marker so promoted/demoted roles take effect in rules
+    if (updates.role === 'admin' && targetUser.role !== 'admin') {
+      batch.set(doc(db, 'admins', targetUser.uid), {
+        uid: targetUser.uid,
+        grantedAt: serverTimestamp(),
+      });
+    } else if (updates.role === 'user' && targetUser.role === 'admin') {
+      batch.delete(doc(db, 'admins', targetUser.uid));
+    }
+
+    if (actualDeltaInr !== 0) {
       const txId = makeId('tx');
-      await setDoc(doc(db, 'transactions', txId), {
+      batch.set(doc(db, 'transactions', txId), {
         id: txId,
         ownerId: targetUser.uid,
         ownerEmail: targetUser.email,
-        type: 'topup',
-        amountInr: updates.addWalletInr,
-        amountUsd: Number((updates.addWalletInr / INR_PER_USD).toFixed(2)),
+        type: actualDeltaInr > 0 ? 'topup' : 'refund',
+        amountInr: actualDeltaInr,
+        amountUsd: actualDeltaUsd,
         feeAmount: 0,
-        method: 'Admin Credit',
-        description: `Balance adjusted by ${admin.displayName}`,
+        method: actualDeltaInr > 0 ? 'Admin Credit' : 'Admin Debit',
+        description:
+          actualDeltaInr > 0
+            ? `Credited by ${admin.displayName}`
+            : `Deducted by ${admin.displayName}`,
         status: 'completed',
         referenceId: `ADM-${txId.slice(-6).toUpperCase()}`,
         createdAt: serverTimestamp(),
       });
     }
+
+    await batch.commit();
+
     await logActivity({
       actorId: admin.uid,
       actorEmail: admin.email,
       actorName: admin.displayName,
-      action: updates.addWalletInr
-        ? 'Adjusted user wallet balance'
-        : updates.status
-          ? `Set user status to ${updates.status}`
-          : `Changed user role to ${updates.role}`,
+      action:
+        actualDeltaInr !== 0
+          ? actualDeltaInr > 0
+            ? 'Credited user wallet balance'
+            : 'Deducted user wallet balance'
+          : updates.status
+            ? `Set user status to ${updates.status}`
+            : `Changed user role to ${updates.role}`,
       category: 'admin',
       target: targetUser.email,
-      details: updates.addWalletInr
-        ? `Added $${(updates.addWalletInr / INR_PER_USD).toFixed(2)} USDT`
-        : `Updated by ${admin.displayName}`,
+      details:
+        actualDeltaInr !== 0
+          ? `${actualDeltaUsd > 0 ? '+' : ''}$${actualDeltaUsd.toFixed(2)} USDT · by ${admin.displayName}`
+          : updates.role
+            ? `Permissions synced (${updates.role === 'admin' ? 'Admin access granted' : 'Standard user'})`
+            : `Updated by ${admin.displayName}`,
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `users/${targetUser.uid}`);
+  }
+}
+
+export async function adminDeleteUser(
+  admin: UserProfile,
+  targetUser: UserProfile
+): Promise<void> {
+  if (targetUser.uid === admin.uid) {
+    throw new Error('You cannot delete your own account.');
+  }
+  if (targetUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+    throw new Error('The root owner account cannot be deleted.');
+  }
+
+  try {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'users', targetUser.uid));
+    if (targetUser.role === 'admin') {
+      batch.delete(doc(db, 'admins', targetUser.uid));
+    }
+    await batch.commit();
+
+    await logActivity({
+      actorId: admin.uid,
+      actorEmail: admin.email,
+      actorName: admin.displayName,
+      action: 'Deleted user account',
+      category: 'admin',
+      target: targetUser.email,
+      details: `Removed ${targetUser.displayName} (${targetUser.role}) from BYOX directory`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `users/${targetUser.uid}`);
   }
 }
 
@@ -1137,3 +1213,214 @@ export async function updateUserDisplayName(profile: UserProfile, displayName: s
     handleFirestoreError(error, OperationType.UPDATE, `users/${profile.uid}`);
   }
 }
+
+// === Real-Time WhatsApp-Style Support Inbox ===
+
+function mapSupportChat(data: Record<string, unknown>, id: string): SupportChat {
+  return {
+    clientUid: String(data.clientUid || id),
+    clientName: String(data.clientName || 'Client'),
+    clientEmail: String(data.clientEmail || ''),
+    lastMessage: String(data.lastMessage || ''),
+    lastSenderRole: data.lastSenderRole === 'admin' ? 'admin' : 'user',
+    lastMessageAt: toDate(data.lastMessageAt),
+    unreadForAdmin: Number(data.unreadForAdmin || 0),
+    unreadForUser: Number(data.unreadForUser || 0),
+    status: data.status === 'resolved' ? 'resolved' : 'open',
+    createdAt: toDate(data.createdAt),
+    updatedAt: toDate(data.updatedAt),
+  };
+}
+
+function mapChatMessage(data: Record<string, unknown>, id: string): SupportChatMessage {
+  return {
+    id: String(data.id || id),
+    chatId: String(data.chatId || ''),
+    senderId: String(data.senderId || ''),
+    senderName: String(data.senderName || 'User'),
+    senderEmail: String(data.senderEmail || ''),
+    senderRole: data.senderRole === 'admin' ? 'admin' : 'user',
+    text: String(data.text || ''),
+    createdAt: toDate(data.createdAt),
+  };
+}
+
+export function subscribeSupportChatsForAdmin(
+  onData: (chats: SupportChat[]) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const q = query(
+    collection(db, 'supportChats'),
+    orderBy('lastMessageAt', 'desc'),
+    limit(80)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(snap.docs.map((d) => mapSupportChat(d.data() as Record<string, unknown>, d.id)));
+    },
+    (err) => {
+      if (onError) onError(err);
+      else console.error('Admin supportChats listener error:', err);
+    }
+  );
+}
+
+export function subscribeClientSupportChat(
+  clientUid: string,
+  onData: (chat: SupportChat | null) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  return onSnapshot(
+    doc(db, 'supportChats', clientUid),
+    (snap) => {
+      if (!snap.exists()) {
+        onData(null);
+        return;
+      }
+      onData(mapSupportChat(snap.data() as Record<string, unknown>, snap.id));
+    },
+    (err) => {
+      if (onError) onError(err);
+      else console.error('Client supportChat listener error:', err);
+    }
+  );
+}
+
+export function subscribeChatMessages(
+  clientUid: string,
+  onData: (messages: SupportChatMessage[]) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const q = query(
+    collection(db, 'supportChats', clientUid, 'messages'),
+    orderBy('createdAt', 'asc'),
+    limit(150)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(snap.docs.map((d) => mapChatMessage(d.data() as Record<string, unknown>, d.id)));
+    },
+    (err) => {
+      if (onError) onError(err);
+      else console.error('Chat messages listener error:', err);
+    }
+  );
+}
+
+export async function sendSupportChatMessage(params: {
+  sender: UserProfile;
+  chatClientUid: string;
+  clientName: string;
+  clientEmail: string;
+  text: string;
+}): Promise<void> {
+  const cleanText = clip(params.text, 1200);
+  if (!cleanText) return;
+  const senderRole: UserRole =
+    params.sender.role === 'admin' && params.sender.uid !== params.chatClientUid
+      ? 'admin'
+      : params.sender.role === 'admin'
+      ? 'admin'
+      : 'user';
+  const isFromAdmin = senderRole === 'admin';
+  const chatRef = doc(db, 'supportChats', params.chatClientUid);
+  const msgId = makeId('msg');
+  const msgRef = doc(db, 'supportChats', params.chatClientUid, 'messages', msgId);
+  const preview = clip(cleanText, 400);
+
+  try {
+    const existingSnap = await getDoc(chatRef);
+    const batch = writeBatch(db);
+
+    if (!existingSnap.exists()) {
+      batch.set(chatRef, {
+        clientUid: params.chatClientUid,
+        clientName: clip(params.clientName || 'Client', 80),
+        clientEmail: clip(params.clientEmail || '', 160),
+        lastMessage: preview,
+        lastSenderRole: senderRole,
+        lastMessageAt: serverTimestamp(),
+        unreadForAdmin: isFromAdmin ? 0 : 1,
+        unreadForUser: isFromAdmin ? 1 : 0,
+        status: 'open',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else if (isFromAdmin) {
+      batch.update(chatRef, {
+        lastMessage: preview,
+        lastSenderRole: 'admin',
+        lastMessageAt: serverTimestamp(),
+        unreadForAdmin: 0,
+        unreadForUser: increment(1),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      batch.update(chatRef, {
+        clientName: clip(params.clientName || 'Client', 80),
+        lastMessage: preview,
+        lastSenderRole: 'user',
+        lastMessageAt: serverTimestamp(),
+        unreadForAdmin: increment(1),
+        unreadForUser: 0,
+        status: 'open',
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    batch.set(msgRef, {
+      id: msgId,
+      chatId: params.chatClientUid,
+      senderId: params.sender.uid,
+      senderName: clip(params.sender.displayName || (isFromAdmin ? 'BYOX Support' : 'Client'), 80),
+      senderEmail: clip(params.sender.email || '', 160),
+      senderRole,
+      text: cleanText,
+      createdAt: serverTimestamp(),
+    });
+
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `supportChats/${params.chatClientUid}/messages/${msgId}`);
+  }
+}
+
+export async function markSupportChatRead(clientUid: string, role: UserRole): Promise<void> {
+  try {
+    const field = role === 'admin' ? 'unreadForAdmin' : 'unreadForUser';
+    await updateDoc(doc(db, 'supportChats', clientUid), {
+      [field]: 0,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `supportChats/${clientUid}`);
+  }
+}
+
+export async function setSupportChatStatus(
+  admin: UserProfile,
+  clientUid: string,
+  status: SupportChatStatus
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'supportChats', clientUid), {
+      status,
+      ...(status === 'resolved' ? { unreadForAdmin: 0 } : {}),
+      updatedAt: serverTimestamp(),
+    });
+    await logActivity({
+      actorId: admin.uid,
+      actorEmail: admin.email,
+      actorName: admin.displayName,
+      action: status === 'resolved' ? 'Resolved support chat' : 'Reopened support chat',
+      category: 'admin',
+      target: clientUid,
+      details: `Support conversation marked ${status}`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `supportChats/${clientUid}`);
+  }
+}
+

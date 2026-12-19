@@ -190,16 +190,61 @@ service cloud.firestore {
       data.createdAt is timestamp;
     }
 
+    function isValidSupportChat(data) {
+      return data.keys().hasAll([
+        'clientUid', 'clientName', 'clientEmail', 'lastMessage', 'lastSenderRole',
+        'lastMessageAt', 'unreadForAdmin', 'unreadForUser', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'clientUid', 'clientName', 'clientEmail', 'lastMessage', 'lastSenderRole',
+        'lastMessageAt', 'unreadForAdmin', 'unreadForUser', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.clientUid) &&
+      isNonEmptyString(data.clientName, 80) &&
+      isNonEmptyString(data.clientEmail, 160) &&
+      isStringMax(data.lastMessage, 400) &&
+      data.lastSenderRole in ['user', 'admin'] &&
+      data.lastMessageAt is timestamp &&
+      data.unreadForAdmin is number && data.unreadForAdmin >= 0 && data.unreadForAdmin <= 10000 &&
+      data.unreadForUser is number && data.unreadForUser >= 0 && data.unreadForUser <= 10000 &&
+      data.status in ['open', 'resolved'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll([
+        'id', 'chatId', 'senderId', 'senderName', 'senderEmail', 'senderRole', 'text', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'chatId', 'senderId', 'senderName', 'senderEmail', 'senderRole', 'text', 'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.chatId) &&
+      isValidId(data.senderId) &&
+      isNonEmptyString(data.senderName, 80) &&
+      isNonEmptyString(data.senderEmail, 160) &&
+      data.senderRole in ['user', 'admin'] &&
+      isNonEmptyString(data.text, 1200) &&
+      data.createdAt is timestamp;
+    }
+
     // === Connectivity Check ===
     match /test/connection {
       allow get: if true;
     }
 
-    // === Admin Markers (server/console managed only) ===
+    // === Admin Markers (managed only by verified admins; cannot self-delete) ===
     match /admins/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
       allow list: if isAdmin();
-      allow create, update, delete: if false;
+      allow create: if isAdmin() && isValidId(uid) &&
+        incoming().keys().hasAll(['uid', 'grantedAt']) &&
+        incoming().keys().hasOnly(['uid', 'grantedAt']) &&
+        incoming().uid == uid &&
+        incoming().grantedAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(uid) && request.auth.uid != uid;
     }
 
     // === Users Collection (PII strictly restricted to owner or admin) ===
@@ -221,7 +266,7 @@ service cloud.firestore {
         incoming().email == existing().email &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time && (
-          isAdmin() || (
+          (isAdmin() && !(existing().email is string && existing().email.lower() == 'riteshkmar2005@gmail.com' && incoming().role != 'admin')) || (
             request.auth.uid == uid &&
             incoming().role == existing().role &&
             incoming().status == existing().status && (
@@ -235,7 +280,9 @@ service cloud.firestore {
             )
           )
         );
-      allow delete: if isAdmin() && isValidId(uid);
+      allow delete: if isAdmin() && isValidId(uid) &&
+        request.auth.uid != uid &&
+        !(existing().email is string && existing().email.lower() == 'riteshkmar2005@gmail.com');
     }
 
     // === Agency Ad Accounts ===
@@ -340,6 +387,69 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().diff(existing()).affectedKeys().hasOnly(['status']);
       allow delete: if isAdmin() && isValidId(ticketId);
+    }
+
+    // === Live Support Chats (WhatsApp-style two-way inbox) ===
+    match /supportChats/{clientUid} {
+      allow get: if isSignedIn() && isValidId(clientUid) && (request.auth.uid == clientUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(clientUid) &&
+        (request.auth.uid == clientUid || isAdmin()) &&
+        isValidSupportChat(incoming()) &&
+        incoming().clientUid == clientUid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().lastMessageAt == request.time && (
+          (request.auth.uid == clientUid &&
+           incoming().lastSenderRole == 'user' &&
+           incoming().status == 'open' &&
+           incoming().unreadForUser == 0 &&
+           incoming().unreadForAdmin <= 1) ||
+          (isAdmin() &&
+           incoming().lastSenderRole == 'admin' &&
+           incoming().unreadForAdmin == 0 &&
+           incoming().unreadForUser <= 1)
+        );
+      allow update: if isSignedIn() && isValidId(clientUid) &&
+        isValidSupportChat(incoming()) &&
+        incoming().clientUid == existing().clientUid &&
+        incoming().clientEmail == existing().clientEmail &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            request.auth.uid == clientUid && (
+              // Client marks admin replies as read
+              (incoming().diff(existing()).affectedKeys().hasOnly(['unreadForUser', 'updatedAt']) &&
+               incoming().unreadForUser == 0) ||
+              // Client sends a new message in their own thread
+              (incoming().diff(existing()).affectedKeys().hasOnly([
+                 'clientName', 'lastMessage', 'lastSenderRole', 'lastMessageAt',
+                 'unreadForAdmin', 'unreadForUser', 'status', 'updatedAt'
+               ]) &&
+               incoming().lastSenderRole == 'user' &&
+               incoming().lastMessageAt == request.time &&
+               incoming().status == 'open' &&
+               incoming().unreadForUser == 0 &&
+               incoming().unreadForAdmin >= existing().unreadForAdmin &&
+               incoming().unreadForAdmin <= existing().unreadForAdmin + 1)
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(clientUid);
+
+      match /messages/{messageId} {
+        allow get, list: if isSignedIn() && isValidId(clientUid) && (request.auth.uid == clientUid || isAdmin());
+        allow create: if isSignedIn() && isValidId(clientUid) && isValidId(messageId) &&
+          (request.auth.uid == clientUid || isAdmin()) &&
+          isValidChatMessage(incoming()) &&
+          incoming().id == messageId &&
+          incoming().chatId == clientUid &&
+          incoming().senderId == request.auth.uid &&
+          ((incoming().senderRole == 'user' && request.auth.uid == clientUid) ||
+           (incoming().senderRole == 'admin' && isAdmin())) &&
+          incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
     }
   }
 }

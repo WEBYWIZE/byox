@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Activity,
@@ -10,10 +10,12 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Crown,
   Download,
   ExternalLink,
   Flag,
   HelpCircle,
+  Inbox,
   LayoutDashboard,
   LayoutGrid,
   List,
@@ -27,9 +29,12 @@ import {
   Search,
   Send,
   Shield,
+  ShieldCheck,
   ShoppingBag,
   Sun,
+  Trash2,
   UserCheck,
+  UserMinus,
   Users,
   Wallet,
   X,
@@ -53,6 +58,7 @@ import {
   ActivityLog,
   AgencyAdAccount,
   CatalogPackage,
+  SupportChat,
   SupportTicket,
   UserProfile,
   WalletTransaction,
@@ -60,16 +66,19 @@ import {
 import {
   adminApproveDeposit,
   adminApproveWithdraw,
+  adminDeleteUser,
   adminRejectDeposit,
   adminRejectWithdraw,
   adminResolveTicket,
   adminUpdateAdAccount,
   adminUpdateUser,
-  createSupportTicket,
   requestAccountReplacement,
   submitUsdtWithdraw,
+  subscribeClientSupportChat,
+  subscribeSupportChatsForAdmin,
   updateUserDisplayName,
 } from '../lib/store';
+import { ADMIN_EMAIL } from '../lib/firebase';
 import {
   CATALOG_PACKAGES,
   INR_PER_USD,
@@ -80,6 +89,8 @@ import {
   formatUsd,
 } from '../data/catalog';
 import { ByoxLogo, PlatformIcon } from './BrandMark';
+import { AdminCommandCenter } from './AdminCommandCenter';
+import { SupportInbox } from './SupportInbox';
 
 const AGENCY_VAULT_ART = '/src/assets/images/byox_agency_vault_card_1797621137215.jpg';
 const FB_ACCOUNTS_ART = '/src/assets/images/desk_fb_accounts_hero_1797622905042.jpg';
@@ -127,6 +138,8 @@ export type DashboardSection =
   | 'fb_pages'
   | 'bms'
   | 'wallet'
+  | 'admin'
+  | 'inbox'
   | 'users'
   | 'activity'
   | 'support';
@@ -175,9 +188,11 @@ const SECTION_LABELS: Record<DashboardSection, string> = {
   fb_pages: 'FB pages',
   bms: 'Business Managers',
   wallet: 'Wallet & ledger',
+  admin: 'Admin Desk',
+  inbox: 'Support Inbox',
   users: 'User management',
   activity: 'Activity tracker',
-  support: 'Support & help',
+  support: 'Support chat',
 };
 
 const STATUS_STYLE: Record<AgencyAdAccount['status'], { label: string; cls: string }> = {
@@ -231,6 +246,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [activityFilter, setActivityFilter] = useState<'all' | ActivityCategory>('all');
   const [activityUserFilter, setActivityUserFilter] = useState('');
   const [selectedUserDrawer, setSelectedUserDrawer] = useState<UserProfile | null>(null);
+  const [confirmDrawerDelete, setConfirmDrawerDelete] = useState(false);
   const [copiedId, setCopiedId] = useState('');
   const [busyId, setBusyId] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -238,10 +254,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [showProfileEdit, setShowProfileEdit] = useState(false);
   const [editName, setEditName] = useState(profile.displayName);
 
-  // Support form state
-  const [ticketSubject, setTicketSubject] = useState('');
-  const [ticketMessage, setTicketMessage] = useState('');
-  const [ticketSubmitting, setTicketSubmitting] = useState(false);
+  // Live WhatsApp-style Support Inbox state
+  const [supportChats, setSupportChats] = useState<SupportChat[]>([]);
+  const [clientChat, setClientChat] = useState<SupportChat | null>(null);
+  const [targetChatUid, setTargetChatUid] = useState<string | null>(null);
 
   // Wallet Deposit / Withdraw & Ledger state
   const [walletMode, setWalletMode] = useState<'deposit' | 'withdraw'>('deposit');
@@ -255,6 +271,41 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [ledgerSearch, setLedgerSearch] = useState('');
 
   const isAdmin = profile.role === 'admin';
+
+  // Real-time inbox listeners (admin receives every client thread; client listens to own doc)
+  useEffect(() => {
+    if (!profile.uid) return;
+    if (isAdmin) {
+      const unsub = subscribeSupportChatsForAdmin(
+        (chats) => setSupportChats(chats),
+        () => {}
+      );
+      return () => unsub();
+    }
+    const unsub = subscribeClientSupportChat(
+      profile.uid,
+      (chat) => setClientChat(chat),
+      () => {}
+    );
+    return () => unsub();
+  }, [profile.uid, isAdmin]);
+
+  const unreadInboxCount = useMemo(
+    () =>
+      isAdmin
+        ? supportChats.reduce((sum, c) => sum + (c.unreadForAdmin > 0 ? c.unreadForAdmin : 0), 0)
+        : clientChat?.unreadForUser || 0,
+    [isAdmin, supportChats, clientChat]
+  );
+
+  const openChatWithClient = (clientUid?: string) => {
+    if (isAdmin) {
+      if (clientUid) setTargetChatUid(clientUid);
+      onSectionChange('inbox');
+    } else {
+      onSectionChange('support');
+    }
+  };
 
   const ordersBySection = useMemo(() => {
     const grouped: Record<ServiceSectionKey, AgencyAdAccount[]> = {
@@ -496,9 +547,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
     [chartData]
   );
 
-  const handleCopy = (val: string) => {
+  const handleCopy = (val: string, key?: string) => {
     navigator.clipboard?.writeText(val).catch(() => {});
-    setCopiedId(val);
+    setCopiedId(key || val);
     setTimeout(() => setCopiedId(''), 1500);
   };
 
@@ -647,7 +698,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const handleAdminUserUpdate = async (
     target: UserProfile,
-    updates: { status?: UserProfile['status']; addWalletInr?: number }
+    updates: {
+      status?: UserProfile['status'];
+      role?: UserProfile['role'];
+      addWalletInr?: number;
+    }
   ) => {
     setBusyId(target.uid);
     try {
@@ -657,39 +712,47 @@ export const Dashboard: React.FC<DashboardProps> = ({
         ? Number((updates.addWalletInr / INR_PER_USD).toFixed(2))
         : 0;
       if (selectedUserDrawer?.uid === target.uid) {
+        const nextInr = Math.max(0, selectedUserDrawer.walletInr + (updates.addWalletInr || 0));
         setSelectedUserDrawer({
           ...selectedUserDrawer,
           status: updates.status || selectedUserDrawer.status,
-          walletInr: selectedUserDrawer.walletInr + (updates.addWalletInr || 0),
-          walletUsd: Number((selectedUserDrawer.walletUsd + deltaUsd).toFixed(2)),
+          role: updates.role || selectedUserDrawer.role,
+          walletInr: nextInr,
+          walletUsd: Number((nextInr / INR_PER_USD).toFixed(2)),
         });
       }
-      onNotify(
-        updates.addWalletInr
-          ? `Added ${formatUsd(deltaUsd)} USDT to ${target.displayName}.`
-          : `Updated ${target.displayName}'s status to ${updates.status}.`
-      );
+      if (updates.addWalletInr) {
+        onNotify(
+          `${deltaUsd > 0 ? 'Credited' : 'Deducted'} ${formatUsd(Math.abs(deltaUsd))} USDT ${deltaUsd > 0 ? 'to' : 'from'} ${target.displayName}.`
+        );
+      } else if (updates.role) {
+        onNotify(
+          `${target.displayName} is now ${updates.role === 'admin' ? 'an Admin' : 'a standard User'}.`
+        );
+      } else if (updates.status) {
+        onNotify(`Updated ${target.displayName}'s status to ${updates.status}.`);
+      }
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Unable to update user.');
     } finally {
       setBusyId('');
     }
   };
 
-  const handleTicketSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!ticketSubject.trim() || !ticketMessage.trim()) return;
-    setTicketSubmitting(true);
+  const handleAdminUserDelete = async (target: UserProfile) => {
+    setBusyId(target.uid);
     try {
-      await createSupportTicket({
-        profile,
-        subject: ticketSubject,
-        message: ticketMessage,
-      });
-      setTicketSubject('');
-      setTicketMessage('');
+      await adminDeleteUser(profile, target);
+      if (selectedUserDrawer?.uid === target.uid) {
+        setSelectedUserDrawer(null);
+      }
+      setConfirmDrawerDelete(false);
       await onRefresh();
-      onNotify('Support ticket opened.');
+      onNotify(`Deleted ${target.displayName} (${target.email}) from BYOX.`);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Unable to delete user.');
     } finally {
-      setTicketSubmitting(false);
+      setBusyId('');
     }
   };
 
@@ -702,6 +765,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
     onNotify('Display name updated.');
   };
 
+  const pendingAdminCount = isAdmin
+    ? transactions.filter(
+        (t) =>
+          t.status === 'pending' &&
+          (t.type === 'topup' || t.type === 'withdraw')
+      ).length +
+      adAccounts.filter(
+        (a) => a.status === 'pending' || a.status === 'replacement_requested'
+      ).length +
+      supportTickets.filter((t) => t.status === 'open').length
+    : 0;
+
   const navItems: {
     id: DashboardSection;
     label: string;
@@ -709,6 +784,22 @@ export const Dashboard: React.FC<DashboardProps> = ({
     count?: number;
   }[] = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    ...(isAdmin
+      ? [
+          {
+            id: 'admin' as DashboardSection,
+            label: 'Admin Desk',
+            icon: ShieldCheck,
+            count: pendingAdminCount > 0 ? pendingAdminCount : undefined,
+          },
+          {
+            id: 'inbox' as DashboardSection,
+            label: 'Inbox',
+            icon: Inbox,
+            count: unreadInboxCount > 0 ? unreadInboxCount : undefined,
+          },
+        ]
+      : []),
     { id: 'accounts', label: 'Agency ad accounts', icon: ShoppingBag, count: ordersBySection.accounts.length },
     { id: 'fb_accounts', label: 'FB accounts', icon: UserCheck, count: ordersBySection.fb_accounts.length },
     { id: 'fb_pages', label: 'FB pages', icon: Flag, count: ordersBySection.fb_pages.length },
@@ -716,7 +807,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
     { id: 'wallet', label: 'Wallet & ledger', icon: Wallet },
     { id: 'users', label: 'User management', icon: Users, count: isAdmin ? users.length : undefined },
     { id: 'activity', label: 'Activity tracker', icon: Activity, count: activityLogs.length },
-    { id: 'support', label: 'Support & help', icon: HelpCircle },
+    ...(!isAdmin
+      ? [
+          {
+            id: 'support' as DashboardSection,
+            label: 'Support chat',
+            icon: HelpCircle,
+            count: unreadInboxCount > 0 ? unreadInboxCount : undefined,
+          },
+        ]
+      : []),
   ];
 
   const activeAccountCount = adAccounts.filter((a) => a.status === 'active').length;
@@ -789,10 +889,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 {typeof item.count === 'number' && (
                   <span
                     className={`relative z-10 font-mono text-[11px] tabular-nums ${
-                      active ? 'text-blue-100' : 'text-slate-400'
+                      (item.id === 'inbox' || item.id === 'support') && item.count > 0 && !active
+                        ? 'px-1.5 py-0.5 rounded-full bg-[#26A17B] text-white text-[10px] font-bold leading-none'
+                        : active
+                        ? 'text-blue-100'
+                        : 'text-slate-400'
                     }`}
                   >
-                    {item.count}
+                    {item.count > 99 ? '99+' : item.count}
                   </span>
                 )}
               </button>
@@ -3210,6 +3314,60 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   </div>
                 )}
 
+                {/* ================= ADMIN COMMAND CENTER (ADMIN ONLY) ================= */}
+                {activeSection === 'admin' && isAdmin && (
+                  <AdminCommandCenter
+                    profile={profile}
+                    users={users}
+                    adAccounts={adAccounts}
+                    transactions={transactions}
+                    supportTickets={supportTickets}
+                    busyId={busyId}
+                    onApproveDeposit={handleApproveDeposit}
+                    onRejectDeposit={handleRejectDeposit}
+                    onApproveWithdraw={handleApproveWithdraw}
+                    onRejectWithdraw={handleRejectWithdraw}
+                    onAccountAction={handleAdminAccountAction}
+                    onUpdateUser={handleAdminUserUpdate}
+                    onDeleteUser={handleAdminUserDelete}
+                    onResolveTicket={async (tkt) => {
+                      setBusyId(tkt.id);
+                      try {
+                        await adminResolveTicket(profile, tkt);
+                        await onRefresh();
+                        onNotify(`Resolved ticket "${tkt.subject}".`);
+                      } finally {
+                        setBusyId('');
+                      }
+                    }}
+                    onInspectUser={(u) => {
+                      setConfirmDrawerDelete(false);
+                      setSelectedUserDrawer(u);
+                    }}
+                    onOpenInbox={(uid) => openChatWithClient(uid)}
+                    onCopy={handleCopy}
+                    copiedId={copiedId}
+                  />
+                )}
+
+                {/* ================= LIVE SUPPORT INBOX (ADMIN ONLY) ================= */}
+                {activeSection === 'inbox' && isAdmin && (
+                  <SupportInbox
+                    profile={profile}
+                    isAdmin
+                    chats={supportChats}
+                    clientChat={null}
+                    users={users}
+                    initialChatUid={targetChatUid}
+                    onClearInitialChat={() => setTargetChatUid(null)}
+                    onInspectUser={(u) => {
+                      setConfirmDrawerDelete(false);
+                      setSelectedUserDrawer(u);
+                    }}
+                    onNotify={onNotify}
+                  />
+                )}
+
                 {/* ================= USER MANAGEMENT ================= */}
                 {activeSection === 'users' && (
                   <div className="space-y-6">
@@ -3414,98 +3572,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   </div>
                 )}
 
-                {/* ================= SUPPORT ================= */}
+                {/* ================= SUPPORT (REAL-TIME WHATSAPP-STYLE CHAT) ================= */}
                 {activeSection === 'support' && (
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div className="lg:col-span-5 bg-white dark:bg-[#0B101B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6">
-                      <h1 className="font-display font-bold text-xl mb-1">Open a support ticket</h1>
-                      <p className="text-xs text-slate-500 mb-5">
-                        Get priority help with BM sharing, replacements, or deposits.
-                      </p>
-                      <form onSubmit={handleTicketSubmit} className="space-y-4">
-                        <div>
-                          <label className="block text-xs font-semibold mb-1.5">Subject</label>
-                          <input
-                            type="text"
-                            required
-                            value={ticketSubject}
-                            onChange={(e) => setTicketSubject(e.target.value)}
-                            placeholder="e.g. Need BM invite help"
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-sm"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold mb-1.5">Message</label>
-                          <textarea
-                            rows={4}
-                            required
-                            value={ticketMessage}
-                            onChange={(e) => setTicketMessage(e.target.value)}
-                            placeholder="Describe your issue or include your account ID..."
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-sm resize-none"
-                          />
-                        </div>
-                        <button
-                          type="submit"
-                          disabled={ticketSubmitting}
-                          className="byox-btn-shine w-full py-3 rounded-xl bg-[#070B14] dark:bg-[#0052FF] text-white text-sm font-semibold hover:bg-[#0052FF] flex items-center justify-center gap-2 cursor-pointer"
-                        >
-                          {ticketSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                          Submit Ticket
-                        </button>
-                      </form>
-                    </div>
-
-                    <div className="lg:col-span-7 bg-white dark:bg-[#0B101B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6">
-                      <h2 className="font-display font-bold text-lg mb-4">
-                        Tickets ({supportTickets.length})
-                      </h2>
-                      {supportTickets.length === 0 ? (
-                        <div className="py-12 text-center text-sm text-slate-500">
-                          No open support tickets.
-                        </div>
-                      ) : (
-                        <div className="space-y-3">
-                          {supportTickets.map((tkt) => (
-                            <div key={tkt.id} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800">
-                              <div className="flex items-start justify-between gap-3">
-                                <div>
-                                  <div className="font-semibold text-sm">{tkt.subject}</div>
-                                  <div className="text-xs text-slate-500 mt-0.5">
-                                    {tkt.email} · {formatRelativeTime(tkt.createdAt)}
-                                  </div>
-                                </div>
-                                {isAdmin && tkt.status === 'open' ? (
-                                  <button
-                                    onClick={async () => {
-                                      await adminResolveTicket(profile, tkt);
-                                      await onRefresh();
-                                      onNotify('Ticket resolved.');
-                                    }}
-                                    className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
-                                  >
-                                    Resolve
-                                  </button>
-                                ) : (
-                                  <span
-                                    className={`inline-flex items-center gap-1 text-xs font-semibold capitalize ${
-                                      tkt.status === 'resolved' ? 'text-emerald-600' : 'text-amber-600'
-                                    }`}
-                                  >
-                                    {tkt.status === 'resolved' && <CheckCircle2 className="w-3.5 h-3.5" />}
-                                    {tkt.status}
-                                  </span>
-                                )}
-                              </div>
-                              <p className="text-xs text-slate-600 dark:text-slate-300 mt-2.5 leading-relaxed">
-                                {tkt.message}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                  <SupportInbox
+                    profile={profile}
+                    isAdmin={isAdmin}
+                    chats={supportChats}
+                    clientChat={clientChat}
+                    users={users}
+                    initialChatUid={targetChatUid}
+                    onClearInitialChat={() => setTargetChatUid(null)}
+                    onInspectUser={
+                      isAdmin
+                        ? (u) => {
+                            setConfirmDrawerDelete(false);
+                            setSelectedUserDrawer(u);
+                          }
+                        : undefined
+                    }
+                    legacyTickets={!isAdmin ? supportTickets : []}
+                    onNotify={onNotify}
+                  />
                 )}
               </motion.div>
             </AnimatePresence>
@@ -3560,16 +3647,21 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
       </nav>
 
-      {/* Floating Support Quick Button (shifted above mobile bottom nav) */}
-      {activeSection !== 'support' && (
+      {/* Floating Support / Inbox Quick Button (shifted above mobile bottom nav) */}
+      {activeSection !== 'support' && activeSection !== 'inbox' && (
         <motion.button
           whileHover={{ scale: 1.08 }}
           whileTap={{ scale: 0.94 }}
-          onClick={() => onSectionChange('support')}
-          aria-label="Open support desk"
-          className="fixed bottom-[76px] lg:bottom-6 right-4 lg:right-6 z-30 w-11 h-11 lg:w-12 lg:h-12 rounded-full bg-[#FF5B22] hover:bg-[#E64D17] text-white shadow-[0_14px_30px_-8px_rgba(255,91,34,0.6)] flex items-center justify-center cursor-pointer"
+          onClick={() => openChatWithClient()}
+          aria-label={isAdmin ? 'Open support inbox' : 'Open live support chat'}
+          className="fixed bottom-[76px] lg:bottom-6 right-4 lg:right-6 z-30 w-11 h-11 lg:w-12 lg:h-12 rounded-full bg-[#0052FF] hover:bg-[#0044D4] text-white shadow-[0_14px_30px_-8px_rgba(0,82,255,0.65)] flex items-center justify-center cursor-pointer"
         >
           <MessageSquare className="w-5 h-5" />
+          {unreadInboxCount > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-[#26A17B] border-2 border-white dark:border-[#060911] text-[10px] font-mono font-bold text-white flex items-center justify-center tabular-nums">
+              {unreadInboxCount > 99 ? '99+' : unreadInboxCount}
+            </span>
+          )}
         </motion.button>
       )}
 
@@ -3657,6 +3749,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     </button>
                     <button
                       onClick={() => {
+                        const targetUid = selectedUserDrawer.uid;
+                        setSelectedUserDrawer(null);
+                        openChatWithClient(targetUid);
+                      }}
+                      className="w-full py-2.5 rounded-xl bg-[#26A17B] hover:bg-[#1E8A68] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      Message in Live Inbox
+                    </button>
+                    <button
+                      onClick={() => {
                         setActivityUserFilter(selectedUserDrawer.email);
                         setSelectedUserDrawer(null);
                         onSectionChange('activity');
@@ -3665,20 +3768,88 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     >
                       View User Activity Logs
                     </button>
-                    {selectedUserDrawer.uid !== profile.uid && (
-                      <button
-                        disabled={busyId === selectedUserDrawer.uid}
-                        onClick={() =>
-                          handleAdminUserUpdate(selectedUserDrawer, {
-                            status:
-                              selectedUserDrawer.status === 'active' ? 'suspended' : 'active',
-                          })
-                        }
-                        className="w-full py-2.5 rounded-xl border border-red-200 dark:border-red-900 text-red-600 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
-                      >
-                        {selectedUserDrawer.status === 'active' ? 'Suspend User' : 'Reactivate User'}
-                      </button>
-                    )}
+                    {selectedUserDrawer.uid !== profile.uid &&
+                      selectedUserDrawer.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase() && (
+                        <>
+                          <button
+                            disabled={busyId === selectedUserDrawer.uid}
+                            onClick={() =>
+                              handleAdminUserUpdate(selectedUserDrawer, {
+                                role:
+                                  selectedUserDrawer.role === 'admin' ? 'user' : 'admin',
+                              })
+                            }
+                            className={`w-full py-2.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+                              selectedUserDrawer.role === 'admin'
+                                ? 'border border-amber-200 dark:border-amber-900 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40'
+                                : 'bg-[#070B14] dark:bg-slate-700 text-white hover:bg-[#0052FF]'
+                            }`}
+                          >
+                            {selectedUserDrawer.role === 'admin' ? (
+                              <>
+                                <UserMinus className="w-3.5 h-3.5" />
+                                Demote to Standard User
+                              </>
+                            ) : (
+                              <>
+                                <Crown className="w-3.5 h-3.5 text-amber-400" />
+                                Promote to Admin
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            disabled={busyId === selectedUserDrawer.uid}
+                            onClick={() =>
+                              handleAdminUserUpdate(selectedUserDrawer, {
+                                status:
+                                  selectedUserDrawer.status === 'active'
+                                    ? 'suspended'
+                                    : 'active',
+                              })
+                            }
+                            className="w-full py-2.5 rounded-xl border border-amber-200 dark:border-amber-900 text-amber-700 dark:text-amber-400 text-xs font-semibold hover:bg-amber-50 dark:hover:bg-amber-950/40 cursor-pointer disabled:opacity-60"
+                          >
+                            {selectedUserDrawer.status === 'active'
+                              ? 'Suspend User'
+                              : 'Reactivate User'}
+                          </button>
+
+                          {confirmDrawerDelete ? (
+                            <div className="rounded-xl border border-red-300 dark:border-red-900 bg-red-50/80 dark:bg-red-950/40 p-3 space-y-2.5">
+                              <p className="text-[11px] text-red-700 dark:text-red-300 leading-relaxed">
+                                Permanently delete <strong>{selectedUserDrawer.displayName}</strong> and revoke any admin access?
+                              </p>
+                              <div className="flex gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDrawerDelete(false)}
+                                  className="flex-1 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold cursor-pointer"
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busyId === selectedUserDrawer.uid}
+                                  onClick={() => handleAdminUserDelete(selectedUserDrawer)}
+                                  className="flex-1 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                                >
+                                  Confirm Delete
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDrawerDelete(true)}
+                              className="w-full py-2.5 rounded-xl border border-red-200 dark:border-red-900 text-red-600 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              Delete User Account
+                            </button>
+                          )}
+                        </>
+                      )}
                   </div>
                 )}
               </div>

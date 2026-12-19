@@ -100,6 +100,33 @@ export interface SupportTicket {
   createdAt: Date | null;
 }
 
+export type SupportChatStatus = 'open' | 'resolved';
+
+export interface SupportChat {
+  clientUid: string;
+  clientName: string;
+  clientEmail: string;
+  lastMessage: string;
+  lastSenderRole: UserRole;
+  lastMessageAt: Date | null;
+  unreadForAdmin: number;
+  unreadForUser: number;
+  status: SupportChatStatus;
+  createdAt: Date | null;
+  updatedAt: Date | null;
+}
+
+export interface SupportChatMessage {
+  id: string;
+  chatId: string;
+  senderId: string;
+  senderName: string;
+  senderEmail: string;
+  senderRole: UserRole;
+  text: string;
+  createdAt: Date | null;
+}
+
 export type ServiceCategory =
   | 'Agency Accounts'
   | 'FB Assets'

@@ -127,6 +127,41 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "ownerId", "email", "subject", "message", "status", "createdAt"]
+    },
+    "SupportChat": {
+      "title": "SupportChat",
+      "description": "Real-time WhatsApp-style support conversation thread between a client and the BYOX admin team.",
+      "type": "object",
+      "properties": {
+        "clientUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "clientEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "lastMessage": { "type": "string", "maxLength": 400 },
+        "lastSenderRole": { "type": "string", "enum": ["user", "admin"] },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "unreadForAdmin": { "type": "number" },
+        "unreadForUser": { "type": "number" },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clientUid", "clientName", "clientEmail", "lastMessage", "lastSenderRole", "lastMessageAt", "unreadForAdmin", "unreadForUser", "status", "createdAt", "updatedAt"]
+    },
+    "SupportChatMessage": {
+      "title": "SupportChatMessage",
+      "description": "Individual real-time message inside a client's support chat thread.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chatId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "senderEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "senderRole": { "type": "string", "enum": ["user", "admin"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "chatId", "senderId", "senderName", "senderEmail", "senderRole", "text", "createdAt"]
     }
   },
   "firestore": {
@@ -157,6 +192,14 @@
     "/supportTickets/{ticketId}": {
       "schema": { "$ref": "#/entities/SupportTicket" },
       "description": "User support tickets and contact inquiries."
+    },
+    "/supportChats/{clientUid}": {
+      "schema": { "$ref": "#/entities/SupportChat" },
+      "description": "Live support chat threads keyed by client Firebase Auth UID."
+    },
+    "/supportChats/{clientUid}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SupportChatMessage" },
+      "description": "Immutable chat messages inside a client's support thread."
     }
   }
 }
