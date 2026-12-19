@@ -1902,61 +1902,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
                           </div>
                         </motion.div>
 
-                        {/* Dedicated Package Card(s) — Strictly this section only */}
-                        <div
-                          className={`grid grid-cols-1 gap-4 ${
-                            deskMeta.packages.length > 1
-                              ? 'md:grid-cols-3'
-                              : 'max-w-[540px]'
-                          }`}
-                        >
-                          {deskMeta.packages.map((pkg, idx) => (
-                            <motion.button
-                              key={pkg.id}
-                              type="button"
-                              onMouseMove={handleSpotlightMove}
-                              initial={{ opacity: 0, y: 12 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ delay: idx * 0.06, ease: [0.16, 1, 0.3, 1] }}
-                              whileHover={{ y: -4 }}
-                              whileTap={{ scale: 0.99 }}
-                              onClick={() => onOpenBuy(pkg)}
-                              className="byox-spotlight group text-left p-5 rounded-2xl bg-white dark:bg-[#0B101B] border border-slate-200/80 dark:border-slate-800 hover:border-[#0052FF]/55 hover:shadow-[0_22px_48px_-24px_rgba(0,82,255,0.32)] transition-all cursor-pointer flex flex-col justify-between gap-4"
-                            >
-                              <div className="flex items-start justify-between gap-3">
-                                <div className="flex items-center gap-3 min-w-0">
-                                  <div className="w-10 h-10 rounded-xl bg-[#F4F7FC] dark:bg-slate-800 flex items-center justify-center shrink-0">
-                                    <PlatformIcon platform={pkg.platform} className="w-5 h-5" />
-                                  </div>
-                                  <div className="min-w-0">
-                                    <div className="font-display text-sm font-bold truncate">
-                                      {pkg.title}
-                                    </div>
-                                    <div className="text-[11px] text-slate-500 mt-0.5 truncate">
-                                      {pkg.spendTier} · {pkg.deliveryTime}
-                                    </div>
-                                  </div>
-                                </div>
-                                <div className="font-mono font-extrabold text-lg text-[#FF5B22] tabular-nums shrink-0">
-                                  {formatUsd(pkg.priceUsd).replace('.00', '')}
-                                </div>
-                              </div>
-
-                              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                                {pkg.shortDesc}
-                              </p>
-
-                              <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
-                                <span className="text-slate-500">{pkg.badge || 'Direct Delivery'}</span>
-                                <span className="inline-flex items-center gap-1 font-semibold text-[#0052FF] group-hover:translate-x-0.5 transition-transform">
-                                  Order now
-                                  <ArrowUpRight className="w-3.5 h-3.5" />
-                                </span>
-                              </div>
-                            </motion.button>
-                          ))}
-                        </div>
-
                         {/* Tabs & Search */}
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-slate-200 dark:border-slate-800">
                           <div className="flex items-center gap-6">
