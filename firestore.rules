@@ -197,19 +197,37 @@ service cloud.firestore {
       ]) &&
       data.keys().hasOnly([
         'clientUid', 'clientName', 'clientEmail', 'lastMessage', 'lastSenderRole',
-        'lastMessageAt', 'unreadForAdmin', 'unreadForUser', 'status', 'createdAt', 'updatedAt'
+        'lastMessageAt', 'unreadForAdmin', 'unreadForUser', 'status',
+        'aiEnabled', 'assignedAdminId', 'assignedAdminName', 'handoffRequested',
+        'createdAt', 'updatedAt'
       ]) &&
       isValidId(data.clientUid) &&
       isNonEmptyString(data.clientName, 80) &&
       isNonEmptyString(data.clientEmail, 160) &&
       isStringMax(data.lastMessage, 400) &&
-      data.lastSenderRole in ['user', 'admin'] &&
+      data.lastSenderRole in ['user', 'admin', 'ai'] &&
       data.lastMessageAt is timestamp &&
       data.unreadForAdmin is number && data.unreadForAdmin >= 0 && data.unreadForAdmin <= 10000 &&
       data.unreadForUser is number && data.unreadForUser >= 0 && data.unreadForUser <= 10000 &&
       data.status in ['open', 'resolved'] &&
+      (!('aiEnabled' in data) || data.aiEnabled is bool) &&
+      (!('assignedAdminId' in data) || isStringMax(data.assignedAdminId, 128)) &&
+      (!('assignedAdminName' in data) || isStringMax(data.assignedAdminName, 80)) &&
+      (!('handoffRequested' in data) || data.handoffRequested is bool) &&
       data.createdAt is timestamp &&
       data.updatedAt is timestamp;
+    }
+
+    function isValidChatAttachment(att) {
+      return att is map &&
+        att.keys().hasAll(['url', 'name', 'mimeType', 'size', 'kind']) &&
+        att.keys().hasOnly(['url', 'name', 'mimeType', 'size', 'kind']) &&
+        att.url is string && att.url.size() >= 1 && att.url.size() <= 400 &&
+        att.url.matches('^/api/support-media/[a-zA-Z0-9._-]+$') &&
+        isNonEmptyString(att.name, 160) &&
+        isNonEmptyString(att.mimeType, 100) &&
+        att.size is number && att.size >= 1 && att.size <= 26214400 &&
+        att.kind in ['image', 'video', 'file'];
     }
 
     function isValidChatMessage(data) {
@@ -217,15 +235,17 @@ service cloud.firestore {
         'id', 'chatId', 'senderId', 'senderName', 'senderEmail', 'senderRole', 'text', 'createdAt'
       ]) &&
       data.keys().hasOnly([
-        'id', 'chatId', 'senderId', 'senderName', 'senderEmail', 'senderRole', 'text', 'createdAt'
+        'id', 'chatId', 'senderId', 'senderName', 'senderEmail', 'senderRole', 'text', 'attachment', 'createdAt'
       ]) &&
       isValidId(data.id) &&
       isValidId(data.chatId) &&
       isValidId(data.senderId) &&
       isNonEmptyString(data.senderName, 80) &&
       isNonEmptyString(data.senderEmail, 160) &&
-      data.senderRole in ['user', 'admin'] &&
-      isNonEmptyString(data.text, 1200) &&
+      data.senderRole in ['user', 'admin', 'ai'] &&
+      isStringMax(data.text, 1200) &&
+      (data.text.size() >= 1 || ('attachment' in data && isValidChatAttachment(data.attachment))) &&
+      (!('attachment' in data) || isValidChatAttachment(data.attachment)) &&
       data.createdAt is timestamp;
     }
 
@@ -389,7 +409,7 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(ticketId);
     }
 
-    // === Live Support Chats (WhatsApp-style two-way inbox) ===
+    // === Live Support Chats (WhatsApp-style two-way inbox with AI + manual agent handoff) ===
     match /supportChats/{clientUid} {
       allow get: if isSignedIn() && isValidId(clientUid) && (request.auth.uid == clientUid || isAdmin());
       allow list: if isAdmin();
@@ -404,7 +424,11 @@ service cloud.firestore {
            incoming().lastSenderRole == 'user' &&
            incoming().status == 'open' &&
            incoming().unreadForUser == 0 &&
-           incoming().unreadForAdmin <= 1) ||
+           incoming().unreadForAdmin <= 1 &&
+           (!('aiEnabled' in incoming()) || incoming().aiEnabled == true) &&
+           (!('assignedAdminId' in incoming()) || incoming().assignedAdminId == '') &&
+           (!('assignedAdminName' in incoming()) || incoming().assignedAdminName == '') &&
+           (!('handoffRequested' in incoming()) || incoming().handoffRequested == false)) ||
           (isAdmin() &&
            incoming().lastSenderRole == 'admin' &&
            incoming().unreadForAdmin == 0 &&
@@ -421,6 +445,18 @@ service cloud.firestore {
               // Client marks admin replies as read
               (incoming().diff(existing()).affectedKeys().hasOnly(['unreadForUser', 'updatedAt']) &&
                incoming().unreadForUser == 0) ||
+              // Client requests handoff to a live human agent
+              (incoming().diff(existing()).affectedKeys().hasOnly([
+                 'handoffRequested', 'aiEnabled', 'assignedAdminId', 'assignedAdminName',
+                 'status', 'unreadForAdmin', 'updatedAt'
+               ]) &&
+               incoming().handoffRequested == true &&
+               incoming().aiEnabled == false &&
+               incoming().assignedAdminId == '' &&
+               incoming().assignedAdminName == '' &&
+               incoming().status == 'open' &&
+               incoming().unreadForAdmin >= existing().unreadForAdmin &&
+               incoming().unreadForAdmin <= existing().unreadForAdmin + 1) ||
               // Client sends a new message in their own thread
               (incoming().diff(existing()).affectedKeys().hasOnly([
                  'clientName', 'lastMessage', 'lastSenderRole', 'lastMessageAt',
@@ -431,7 +467,15 @@ service cloud.firestore {
                incoming().status == 'open' &&
                incoming().unreadForUser == 0 &&
                incoming().unreadForAdmin >= existing().unreadForAdmin &&
-               incoming().unreadForAdmin <= existing().unreadForAdmin + 1)
+               incoming().unreadForAdmin <= existing().unreadForAdmin + 1) ||
+              // Client stores instant AI reply when AI mode is active
+              (incoming().diff(existing()).affectedKeys().hasOnly([
+                 'lastMessage', 'lastSenderRole', 'lastMessageAt', 'unreadForUser', 'updatedAt'
+               ]) &&
+               (!('aiEnabled' in existing()) || existing().aiEnabled == true) &&
+               incoming().lastSenderRole == 'ai' &&
+               incoming().lastMessageAt == request.time &&
+               incoming().unreadForUser == 0)
             )
           )
         );
@@ -445,8 +489,8 @@ service cloud.firestore {
           incoming().id == messageId &&
           incoming().chatId == clientUid &&
           incoming().senderId == request.auth.uid &&
-          ((incoming().senderRole == 'user' && request.auth.uid == clientUid) ||
-           (incoming().senderRole == 'admin' && isAdmin())) &&
+          ((incoming().senderRole in ['user', 'ai'] && request.auth.uid == clientUid) ||
+           (incoming().senderRole in ['admin', 'ai'] && isAdmin())) &&
           incoming().createdAt == request.time;
         allow update, delete: if false;
       }

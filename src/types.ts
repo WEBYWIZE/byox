@@ -101,19 +101,34 @@ export interface SupportTicket {
 }
 
 export type SupportChatStatus = 'open' | 'resolved';
+export type ChatSenderRole = UserRole | 'ai';
 
 export interface SupportChat {
   clientUid: string;
   clientName: string;
   clientEmail: string;
   lastMessage: string;
-  lastSenderRole: UserRole;
+  lastSenderRole: ChatSenderRole;
   lastMessageAt: Date | null;
   unreadForAdmin: number;
   unreadForUser: number;
   status: SupportChatStatus;
+  aiEnabled?: boolean;
+  assignedAdminId?: string;
+  assignedAdminName?: string;
+  handoffRequested?: boolean;
   createdAt: Date | null;
   updatedAt: Date | null;
+}
+
+export type ChatAttachmentKind = 'image' | 'video' | 'file';
+
+export interface ChatAttachment {
+  url: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  kind: ChatAttachmentKind;
 }
 
 export interface SupportChatMessage {
@@ -122,8 +137,9 @@ export interface SupportChatMessage {
   senderId: string;
   senderName: string;
   senderEmail: string;
-  senderRole: UserRole;
+  senderRole: ChatSenderRole;
   text: string;
+  attachment?: ChatAttachment;
   createdAt: Date | null;
 }
 

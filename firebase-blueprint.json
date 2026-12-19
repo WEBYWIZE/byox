@@ -137,11 +137,15 @@
         "clientName": { "type": "string", "minLength": 1, "maxLength": 80 },
         "clientEmail": { "type": "string", "format": "email", "maxLength": 160 },
         "lastMessage": { "type": "string", "maxLength": 400 },
-        "lastSenderRole": { "type": "string", "enum": ["user", "admin"] },
+        "lastSenderRole": { "type": "string", "enum": ["user", "admin", "ai"] },
         "lastMessageAt": { "type": "string", "format": "date-time" },
         "unreadForAdmin": { "type": "number" },
         "unreadForUser": { "type": "number" },
         "status": { "type": "string", "enum": ["open", "resolved"] },
+        "aiEnabled": { "type": "boolean" },
+        "assignedAdminId": { "type": "string", "maxLength": 128 },
+        "assignedAdminName": { "type": "string", "maxLength": 80 },
+        "handoffRequested": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -157,8 +161,19 @@
         "senderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
         "senderEmail": { "type": "string", "format": "email", "maxLength": 160 },
-        "senderRole": { "type": "string", "enum": ["user", "admin"] },
-        "text": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "senderRole": { "type": "string", "enum": ["user", "admin", "ai"] },
+        "text": { "type": "string", "minLength": 0, "maxLength": 1200 },
+        "attachment": {
+          "type": "object",
+          "properties": {
+            "url": { "type": "string", "maxLength": 400 },
+            "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+            "mimeType": { "type": "string", "minLength": 1, "maxLength": 100 },
+            "size": { "type": "number" },
+            "kind": { "type": "string", "enum": ["image", "video", "file"] }
+          },
+          "required": ["url", "name", "mimeType", "size", "kind"]
+        },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "chatId", "senderId", "senderName", "senderEmail", "senderRole", "text", "createdAt"]
