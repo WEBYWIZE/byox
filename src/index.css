@@ -2,7 +2,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-display: "Sora", system-ui, sans-serif;
   --font-sans: "DM Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   --color-byox-blue: #0052FF;
@@ -37,11 +37,11 @@
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
     font-optical-sizing: auto;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.03em;
   }
 
   h1 {
-    letter-spacing: -0.035em;
+    letter-spacing: -0.04em;
   }
 
   .font-mono {
@@ -62,7 +62,7 @@
 
 /* Bespoke human-crafted editorial fintech typography for BYOX Dashboard */
 .byox-dashboard {
-  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-display: "Sora", system-ui, sans-serif;
   --font-sans: "DM Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   font-family: "DM Sans", system-ui, sans-serif;
@@ -78,17 +78,17 @@
 .byox-dashboard h3,
 .byox-dashboard h4,
 .byox-dashboard .font-display {
-  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  font-family: "Sora", system-ui, sans-serif;
   font-optical-sizing: auto;
 }
 
 .byox-dashboard h1 {
-  letter-spacing: -0.03em;
+  letter-spacing: -0.038em;
 }
 
 .byox-dashboard h2,
 .byox-dashboard h3 {
-  letter-spacing: -0.02em;
+  letter-spacing: -0.026em;
 }
 
 .byox-dashboard .font-mono {
