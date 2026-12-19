@@ -72,10 +72,7 @@ import {
   adminResolveTicket,
   adminUpdateAdAccount,
   adminUpdateUser,
-  flagSupportChatHandoffByAdmin,
-  getChatMessagesOnce,
   requestAccountReplacement,
-  saveSupportAiReply,
   submitUsdtWithdraw,
   subscribeClientSupportChat,
   subscribeSupportChatsForAdmin,
@@ -292,107 +289,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
     );
     return () => unsub();
   }, [profile.uid, isAdmin]);
-
-  // Automatic background AI responder for admins:
-  // If any unassigned AI-mode chat has an unanswered customer message,
-  // auto-send a genuine friendly reply directly in ~1.4-3s with zero clicks.
-  const autoRepliedKeysRef = useRef<Set<string>>(new Set());
-  const pendingTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
-
-  useEffect(() => {
-    if (!isAdmin) return;
-
-    // Cancel pending timers for threads that were already answered or taken over manually
-    const activeKeys = new Set<string>();
-    supportChats.forEach((chat) => {
-      const needsAutoReply =
-        chat.lastSenderRole === 'user' &&
-        chat.status !== 'resolved' &&
-        chat.aiEnabled !== false &&
-        !chat.handoffRequested &&
-        chat.lastMessage.trim().length > 0;
-
-      if (!needsAutoReply) {
-        const existingTimer = pendingTimersRef.current.get(chat.clientUid);
-        if (existingTimer) {
-          clearTimeout(existingTimer);
-          pendingTimersRef.current.delete(chat.clientUid);
-        }
-        return;
-      }
-
-      const key = `${chat.clientUid}:${chat.lastMessageAt?.getTime() || 0}:${chat.lastMessage}`;
-      activeKeys.add(chat.clientUid);
-      if (autoRepliedKeysRef.current.has(key) || pendingTimersRef.current.has(chat.clientUid)) {
-        return;
-      }
-
-      // Give the client tab ~1.4s head start; if unanswered, admin dashboard sends the AI reply directly
-      const timer = setTimeout(async () => {
-        pendingTimersRef.current.delete(chat.clientUid);
-        if (autoRepliedKeysRef.current.has(key)) return;
-        autoRepliedKeysRef.current.add(key);
-
-        try {
-          const history = await getChatMessagesOnce(chat.clientUid, 12);
-          const lastMsg = history[history.length - 1];
-          if (!lastMsg || lastMsg.senderRole !== 'user') return;
-
-          const matchedUser = users.find((u) => u.uid === chat.clientUid);
-          const res = await fetch('/api/support-ai/reply', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              clientName: chat.clientName || 'there',
-              userMessage: lastMsg.text,
-              history: history.slice(0, -1).map((m) => ({
-                senderRole: m.senderRole,
-                senderName: m.senderName,
-                text: m.text,
-              })),
-              walletUsd: matchedUser?.walletUsd,
-              accountsIssued: matchedUser?.accountsIssued,
-            }),
-          });
-          if (!res.ok) return;
-          const data = (await res.json()) as {
-            reply?: string;
-            shouldConnectAgent?: boolean;
-          };
-          if (!data.reply) return;
-
-          const saved = await saveSupportAiReply({
-            actor: profile,
-            chatClientUid: chat.clientUid,
-            replyText: data.reply,
-          });
-          if (saved && data.shouldConnectAgent) {
-            await flagSupportChatHandoffByAdmin(chat.clientUid);
-          }
-        } catch {
-          // Silently release key so next snapshot can retry on transient network glitches
-          autoRepliedKeysRef.current.delete(key);
-        }
-      }, 1400);
-
-      pendingTimersRef.current.set(chat.clientUid, timer);
-    });
-
-    pendingTimersRef.current.forEach((timer, uid) => {
-      if (!activeKeys.has(uid)) {
-        clearTimeout(timer);
-        pendingTimersRef.current.delete(uid);
-      }
-    });
-  }, [isAdmin, supportChats, users, profile]);
-
-  useEffect(() => {
-    const timers = pendingTimersRef.current;
-    return () => {
-      timers.forEach((t) => clearTimeout(t));
-      timers.clear();
-    };
-  }, []);
 
   const unreadInboxCount = useMemo(
     () =>

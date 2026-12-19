@@ -1,11 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
-  Bot,
   CheckCheck,
   CheckCircle2,
   ChevronDown,
-  Headphones,
   Loader2,
   MessageSquare,
   Plus,
@@ -13,7 +11,6 @@ import {
   Search,
   Send,
   ShieldCheck,
-  Sparkles,
   User,
   UserCheck,
   X,
@@ -27,10 +24,7 @@ import {
 import {
   assignSupportChatToAdmin,
   markSupportChatRead,
-  requestSupportAgentHandoff,
-  saveSupportAiReply,
   sendSupportChatMessage,
-  setSupportChatAiMode,
   setSupportChatStatus,
   subscribeChatMessages,
 } from '../lib/store';
@@ -57,10 +51,10 @@ interface SupportInboxProps {
 }
 
 const CLIENT_QUICK_PROMPTS = [
-  'Meta Black Hat account ka price aur replacements batao',
-  'USDT deposit kitne der me verify hota hai?',
-  '2K Verified BM aur 250 Limit BM me kya difference hai?',
-  'I want to connect to a live agent',
+  'Hi, I need help with a Meta agency ad account order.',
+  'Please verify my recent USDT deposit.',
+  'I need a replacement for an active ad account.',
+  'What is the price for a 2K Verified BM?',
 ];
 
 const ADMIN_QUICK_REPLIES = [
@@ -150,14 +144,11 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
     isAdmin ? initialChatUid || null : profile.uid
   );
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<'all' | 'unread' | 'needs_agent' | 'resolved'>('all');
+  const [filter, setFilter] = useState<'all' | 'unread' | 'open' | 'resolved'>('all');
   const [messages, setMessages] = useState<SupportChatMessage[]>([]);
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
-  const [aiThinking, setAiThinking] = useState(false);
-  const [draftingAi, setDraftingAi] = useState(false);
-  const [handoffBusy, setHandoffBusy] = useState(false);
   const [assignBusy, setAssignBusy] = useState(false);
   const [showAssignMenu, setShowAssignMenu] = useState(false);
   const [statusBusy, setStatusBusy] = useState(false);
@@ -250,10 +241,8 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
         unreadForAdmin: 0,
         unreadForUser: 0,
         status: 'open' as const,
-        aiEnabled: false,
         assignedAdminId: profile.uid,
         assignedAdminName: profile.displayName,
-        handoffRequested: false,
         createdAt: null,
         updatedAt: null,
       };
@@ -286,10 +275,10 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
     });
   }, [selectedClientUid, activeChatMeta, isAdmin]);
 
-  // Auto-scroll to latest message or typing bubble
+  // Auto-scroll to latest message
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages.length, selectedClientUid, aiThinking]);
+  }, [messages.length, selectedClientUid]);
 
   const totalAdminUnread = useMemo(
     () => chats.reduce((sum, c) => sum + (c.unreadForAdmin > 0 ? c.unreadForAdmin : 0), 0),
@@ -301,13 +290,8 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
     [chats]
   );
 
-  const needsAgentCount = useMemo(
-    () =>
-      chats.filter(
-        (c) =>
-          c.status !== 'resolved' &&
-          (c.handoffRequested || (c.aiEnabled === false && !c.assignedAdminId))
-      ).length,
+  const openThreadsCount = useMemo(
+    () => chats.filter((c) => c.status !== 'resolved').length,
     [chats]
   );
 
@@ -315,15 +299,7 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
     const q = search.trim().toLowerCase();
     return chats.filter((c) => {
       if (filter === 'unread' && c.unreadForAdmin <= 0) return false;
-      if (
-        filter === 'needs_agent' &&
-        !(
-          c.status !== 'resolved' &&
-          (c.handoffRequested || (c.aiEnabled === false && !c.assignedAdminId))
-        )
-      ) {
-        return false;
-      }
+      if (filter === 'open' && c.status === 'resolved') return false;
       if (filter === 'resolved' && c.status !== 'resolved') return false;
       if (!q) return true;
       return (
@@ -354,54 +330,7 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
   }, [isAdmin, selectedClientUid, users]);
 
   const chatDocExistsForAdmin = isAdmin && chats.some((c) => c.clientUid === selectedClientUid);
-  const isAiActive = activeChatMeta ? activeChatMeta.aiEnabled !== false : !isAdmin;
-  const isHandoffPending = Boolean(activeChatMeta?.handoffRequested);
   const assignedAdminName = activeChatMeta?.assignedAdminName || '';
-
-  const triggerAiAutoReply = async (userMessageText: string, priorHistory: SupportChatMessage[]) => {
-    setAiThinking(true);
-    try {
-      const res = await fetch('/api/support-ai/reply', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          clientName: profile.displayName || 'there',
-          userMessage: userMessageText,
-          history: priorHistory.slice(-10).map((m) => ({
-            senderRole: m.senderRole,
-            senderName: m.senderName,
-            text: m.text,
-          })),
-          walletUsd: profile.walletUsd,
-          accountsIssued: profile.accountsIssued,
-        }),
-      });
-      const data = (await res.json()) as {
-        reply?: string;
-        shouldConnectAgent?: boolean;
-        error?: string;
-      };
-      if (!res.ok || !data.reply) {
-        onNotify(data.error || 'Instant AI reply is temporarily unavailable. An admin will reply shortly.');
-        return;
-      }
-
-      const saved = await saveSupportAiReply({
-        actor: profile,
-        chatClientUid: profile.uid,
-        replyText: data.reply,
-      });
-
-      if (saved && data.shouldConnectAgent) {
-        await requestSupportAgentHandoff(profile);
-        onNotify('Connecting you to a live BYOX agent…');
-      }
-    } catch {
-      onNotify('Unable to reach instant AI right now. Our team has received your message.');
-    } finally {
-      setAiThinking(false);
-    }
-  };
 
   const handleSend = async (customText?: string) => {
     const text = (customText ?? draft).trim();
@@ -414,11 +343,6 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
       ? activeChatMeta?.clientEmail || matchedUserProfile?.email || ''
       : profile.email;
 
-    const priorHistory = messages;
-    const shouldRunAi =
-      !isAdmin &&
-      (clientChat ? clientChat.aiEnabled !== false && !clientChat.handoffRequested : true);
-
     setSending(true);
     if (customText === undefined) setDraft('');
     try {
@@ -430,29 +354,11 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
         text,
       });
       inputRef.current?.focus();
-
-      if (shouldRunAi) {
-        // Run async instant AI reply without blocking user input
-        void triggerAiAutoReply(text, priorHistory);
-      }
     } catch (err) {
       if (customText === undefined) setDraft(text);
       onNotify(err instanceof Error ? err.message : 'Message failed to send. Please retry.');
     } finally {
       setSending(false);
-    }
-  };
-
-  const handleConnectAgent = async () => {
-    if (isAdmin || handoffBusy) return;
-    setHandoffBusy(true);
-    try {
-      await requestSupportAgentHandoff(profile);
-      onNotify('Request sent — connecting you to a live BYOX agent now.');
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Could not request an agent right now.');
-    } finally {
-      setHandoffBusy(false);
     }
   };
 
@@ -462,67 +368,11 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
     setShowAssignMenu(false);
     try {
       await assignSupportChatToAdmin(profile, selectedClientUid, assignee);
-      onNotify(`Assigned to ${assignee.displayName} (Manual mode).`);
+      onNotify(`Assigned to ${assignee.displayName}.`);
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Could not assign conversation.');
     } finally {
       setAssignBusy(false);
-    }
-  };
-
-  const handleToggleAiMode = async (enabled: boolean) => {
-    if (!isAdmin || !selectedClientUid || !chatDocExistsForAdmin || assignBusy) return;
-    setAssignBusy(true);
-    setShowAssignMenu(false);
-    try {
-      await setSupportChatAiMode(profile, selectedClientUid, enabled);
-      onNotify(
-        enabled
-          ? 'Handed back to BYOX AI — instant replies enabled.'
-          : `Connected manually to ${profile.displayName}.`
-      );
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Could not switch chat mode.');
-    } finally {
-      setAssignBusy(false);
-    }
-  };
-
-  const handleAdminDraftAiReply = async () => {
-    if (!isAdmin || !selectedClientUid || draftingAi) return;
-    const latestCustomerMsg = [...messages].reverse().find((m) => m.senderRole === 'user');
-    if (!latestCustomerMsg) {
-      onNotify('Wait for a client message first to generate a reply draft.');
-      return;
-    }
-    setDraftingAi(true);
-    try {
-      const res = await fetch('/api/support-ai/reply', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          clientName: activeChatMeta?.clientName || 'there',
-          userMessage: latestCustomerMsg.text,
-          history: messages.slice(-10).map((m) => ({
-            senderRole: m.senderRole,
-            senderName: m.senderName,
-            text: m.text,
-          })),
-          walletUsd: matchedUserProfile?.walletUsd,
-          accountsIssued: matchedUserProfile?.accountsIssued,
-        }),
-      });
-      const data = (await res.json()) as { reply?: string; error?: string };
-      if (!res.ok || !data.reply) {
-        onNotify(data.error || 'Could not draft a reply right now.');
-        return;
-      }
-      setDraft(data.reply);
-      inputRef.current?.focus();
-    } catch {
-      onNotify('Unable to reach AI assistant right now.');
-    } finally {
-      setDraftingAi(false);
     }
   };
 
@@ -577,8 +427,8 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                     )}
                   </div>
                   <div className="text-[11px] text-emerald-300 truncate flex items-center gap-1.5 font-medium">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#26A17B] animate-pulse shrink-0" />
-                    <span>Auto-AI sending live (1–3s)</span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#26A17B] shrink-0" />
+                    <span>Live support inbox</span>
                   </div>
                 </div>
               </div>
@@ -670,9 +520,9 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
               <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100/85 dark:bg-slate-800/70 text-[10.5px] font-semibold">
                 {(
                   [
-                    { id: 'all', label: `All` },
+                    { id: 'all', label: 'All' },
                     { id: 'unread', label: `Unread${unreadThreadsCount > 0 ? ` (${unreadThreadsCount})` : ''}` },
-                    { id: 'needs_agent', label: `Agent${needsAgentCount > 0 ? ` (${needsAgentCount})` : ''}` },
+                    { id: 'open', label: `Open${openThreadsCount > 0 ? ` (${openThreadsCount})` : ''}` },
                     { id: 'resolved', label: 'Done' },
                   ] as const
                 ).map((tab) => (
@@ -683,8 +533,6 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                     className={`flex-1 py-1.5 px-1 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                       filter === tab.id
                         ? 'bg-white dark:bg-slate-700 text-[#070B14] dark:text-white shadow-xs'
-                        : tab.id === 'needs_agent' && needsAgentCount > 0
-                        ? 'text-amber-600 dark:text-amber-400'
                         : 'text-slate-500 hover:text-[#070B14] dark:hover:text-white'
                     }`}
                   >
@@ -706,7 +554,7 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                   </div>
                   <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                     {chats.length === 0
-                      ? 'Built-in AI replies automatically until an admin assigns a chat manually.'
+                      ? 'When clients send a support message, it will appear here in real time.'
                       : 'Try another search term or switch filters.'}
                   </p>
                 </div>
@@ -714,10 +562,6 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                 filteredChats.map((chat) => {
                   const isActive = selectedClientUid === chat.clientUid;
                   const hasUnread = chat.unreadForAdmin > 0;
-                  const threadAi = chat.aiEnabled !== false;
-                  const threadNeedsAgent =
-                    chat.status !== 'resolved' &&
-                    (chat.handoffRequested || (!threadAi && !chat.assignedAdminId));
 
                   return (
                     <button
@@ -727,8 +571,6 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                       className={`w-full px-3.5 py-3 flex items-start gap-3 text-left transition-colors cursor-pointer ${
                         isActive
                           ? 'bg-blue-50/90 dark:bg-[#0052FF]/15 border-l-3 border-[#0052FF]'
-                          : threadNeedsAgent
-                          ? 'bg-amber-50/50 dark:bg-amber-950/15 hover:bg-amber-50 dark:hover:bg-amber-950/25 border-l-3 border-amber-500'
                           : 'hover:bg-slate-50 dark:hover:bg-slate-800/50 border-l-3 border-transparent'
                       }`}
                     >
@@ -742,13 +584,7 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                         </div>
                         <span
                           className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white dark:border-[#0B101B] ${
-                            chat.status === 'resolved'
-                              ? 'bg-slate-400'
-                              : threadNeedsAgent
-                              ? 'bg-amber-500'
-                              : threadAi
-                              ? 'bg-indigo-500'
-                              : 'bg-[#26A17B]'
+                            chat.status === 'resolved' ? 'bg-slate-400' : 'bg-[#26A17B]'
                           }`}
                         />
                       </div>
@@ -784,9 +620,6 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                             {chat.lastSenderRole === 'admin' && (
                               <span className="text-[#0052FF] dark:text-blue-400 font-medium">You: </span>
                             )}
-                            {chat.lastSenderRole === 'ai' && (
-                              <span className="text-indigo-600 dark:text-indigo-400 font-medium">AI: </span>
-                            )}
                             {chat.lastMessage || 'No messages yet'}
                           </span>
                           <div className="flex items-center gap-1 shrink-0">
@@ -801,27 +634,16 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                           </div>
                         </div>
 
-                        {/* Mode indicator line */}
-                        <div className="mt-1.5 flex items-center gap-1.5">
-                          {threadNeedsAgent ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 dark:text-amber-400 bg-amber-100/80 dark:bg-amber-950/60 px-1.5 py-0.5 rounded-md">
-                              <Headphones className="w-2.5 h-2.5" />
-                              Needs agent
-                            </span>
-                          ) : threadAi ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 px-1.5 py-0.5 rounded-md">
-                              <Sparkles className="w-2.5 h-2.5" />
-                              AI Auto-Reply
-                            </span>
-                          ) : (
+                        {chat.assignedAdminName && (
+                          <div className="mt-1.5 flex items-center gap-1.5">
                             <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded-md truncate max-w-[160px]">
                               <UserCheck className="w-2.5 h-2.5 shrink-0" />
                               <span className="truncate">
-                                Agent: {getFirstName(chat.assignedAdminName || 'Assigned')}
+                                {getFirstName(chat.assignedAdminName)}
                               </span>
                             </span>
-                          )}
-                        </div>
+                          </div>
+                        )}
                       </div>
                     </button>
                   );
@@ -843,12 +665,11 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                 <MessageSquare className="w-7 h-7 text-[#0052FF]" />
               </div>
               <h2 className="font-display font-bold text-xl text-[#070B14] dark:text-white">
-                BYOX AI + Live Support Inbox
+                BYOX Live Support Inbox
               </h2>
               <p className="text-sm text-slate-500 max-w-md mt-1.5 leading-relaxed">
-                Built-in AI replies instantly to clients until an admin clicks{' '}
-                <span className="font-semibold text-[#070B14] dark:text-white">Assign to Me</span>{' '}
-                or sends a manual reply. You can hand any chat back to AI anytime.
+                Select any client conversation on the left to reply directly in real time, or start a new chat with the{' '}
+                <span className="font-semibold text-[#070B14] dark:text-white">+</span> button.
               </p>
             </div>
           ) : (
@@ -881,15 +702,7 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                   ) : (
                     <div className="relative w-10 h-10 rounded-xl bg-[#070B14] dark:bg-white/10 border border-slate-200/60 dark:border-white/15 flex items-center justify-center shrink-0">
                       <ByoxIcon sizeClass="w-6 h-6" dark />
-                      <span
-                        className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white dark:border-[#0B101B] ${
-                          isHandoffPending
-                            ? 'bg-amber-500 animate-pulse'
-                            : isAiActive
-                            ? 'bg-indigo-500'
-                            : 'bg-[#26A17B]'
-                        }`}
-                      />
+                      <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white dark:border-[#0B101B] bg-[#26A17B]" />
                     </div>
                   )}
 
@@ -907,23 +720,13 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                     <div className="text-[11.5px] text-slate-500 truncate flex items-center gap-1.5">
                       {isAdmin ? (
                         activeChatMeta?.clientEmail || 'Client conversation'
-                      ) : isHandoffPending ? (
-                        <>
-                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse inline-block shrink-0" />
-                          <span className="text-amber-600 dark:text-amber-400 font-medium">
-                            Connecting to a live agent…
-                          </span>
-                        </>
-                      ) : isAiActive ? (
-                        <>
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#26A17B] inline-block shrink-0" />
-                          <span>Online · Replies instantly 24/7</span>
-                        </>
                       ) : (
                         <>
                           <span className="w-1.5 h-1.5 rounded-full bg-[#26A17B] inline-block shrink-0" />
-                          <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                            Connected to {assignedAdminName || 'Support Agent'} · Live
+                          <span>
+                            {assignedAdminName
+                              ? `Assigned to ${assignedAdminName} · Live support`
+                              : 'Online · Direct team support'}
                           </span>
                         </>
                       )}
@@ -933,23 +736,6 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
 
                 {/* Header Right Actions */}
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                  {/* Client: Connect to Human Agent button */}
-                  {!isAdmin && isAiActive && !isHandoffPending && (
-                    <button
-                      type="button"
-                      disabled={handoffBusy}
-                      onClick={handleConnectAgent}
-                      className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#0052FF] hover:text-[#0052FF] bg-white dark:bg-slate-900 text-[11px] sm:text-xs font-semibold text-[#070B14] dark:text-slate-100 transition-colors cursor-pointer disabled:opacity-60"
-                    >
-                      {handoffBusy ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Headphones className="w-3.5 h-3.5 text-[#0052FF]" />
-                      )}
-                      <span className="hidden sm:inline">Connect to Agent</span>
-                      <span className="sm:hidden">Agent</span>
-                    </button>
-                  )}
 
                   {/* Admin: Profile & Resolve */}
                   {isAdmin && (
@@ -993,44 +779,17 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                 </div>
               </div>
 
-              {/* Admin AI ↔ Manual Assignment Control Strip */}
+              {/* Admin Assignment Bar */}
               {isAdmin && chatDocExistsForAdmin && (
-                <div
-                  className={`px-3.5 sm:px-5 py-2 border-b flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 ${
-                    isHandoffPending
-                      ? 'bg-amber-50 dark:bg-amber-950/35 border-amber-200 dark:border-amber-900/60'
-                      : isAiActive
-                      ? 'bg-indigo-50/70 dark:bg-indigo-950/25 border-indigo-100 dark:border-indigo-900/40'
-                      : 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-100 dark:border-emerald-900/40'
-                  }`}
-                >
+                <div className="px-3.5 sm:px-5 py-2 border-b flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 bg-slate-50/90 dark:bg-slate-900/60 border-slate-200/80 dark:border-slate-800">
                   <div className="flex items-center gap-2 min-w-0">
-                    {isHandoffPending ? (
-                      <>
-                        <Headphones className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                        <span className="font-semibold text-amber-800 dark:text-amber-300 truncate">
-                          Client requested a live agent — AI paused
-                        </span>
-                      </>
-                    ) : isAiActive ? (
-                      <>
-                        <Bot className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                        <span className="font-semibold text-indigo-800 dark:text-indigo-300 truncate">
-                          AI auto-reply active (unassigned)
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <UserCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                        <span className="font-semibold text-emerald-800 dark:text-emerald-300 truncate">
-                          Manual agent: {assignedAdminName || 'Assigned'}
-                        </span>
-                      </>
-                    )}
+                    <UserCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
+                      {assignedAdminName ? `Assigned to: ${assignedAdminName}` : 'Unassigned conversation'}
+                    </span>
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    {/* Assign / Reassign dropdown */}
                     <div className="relative" ref={assignMenuRef}>
                       <button
                         type="button"
@@ -1038,17 +797,17 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                         onClick={() => setShowAssignMenu((v) => !v)}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-[#0052FF] text-[11px] font-semibold text-[#070B14] dark:text-slate-100 cursor-pointer disabled:opacity-60"
                       >
-                        <span>{isAiActive || isHandoffPending ? 'Assign Agent' : 'Reassign'}</span>
+                        <span>{assignedAdminName ? 'Reassign' : 'Assign Agent'}</span>
                         <ChevronDown className="w-3 h-3" />
                       </button>
 
                       {showAssignMenu && (
                         <div className="absolute right-0 mt-1.5 w-52 rounded-xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 shadow-xl py-1.5 z-30">
                           <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                            Connect manually to
+                            Assign to admin
                           </div>
                           {adminList.map((adm) => {
-                            const selected = activeChatMeta?.assignedAdminId === adm.uid && !isAiActive;
+                            const selected = activeChatMeta?.assignedAdminId === adm.uid;
                             return (
                               <button
                                 key={adm.uid}
@@ -1069,7 +828,7 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                       )}
                     </div>
 
-                    {isAiActive || isHandoffPending ? (
+                    {activeChatMeta?.assignedAdminId !== profile.uid && (
                       <button
                         type="button"
                         disabled={assignBusy}
@@ -1079,23 +838,9 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                         {assignBusy ? (
                           <Loader2 className="w-3 h-3 animate-spin" />
                         ) : (
-                          <Headphones className="w-3 h-3" />
+                          <UserCheck className="w-3 h-3" />
                         )}
-                        <span>{isHandoffPending ? 'Accept & Take Over' : 'Assign to Me'}</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={assignBusy}
-                        onClick={() => handleToggleAiMode(true)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold cursor-pointer disabled:opacity-60"
-                      >
-                        {assignBusy ? (
-                          <Loader2 className="w-3 h-3 animate-spin" />
-                        ) : (
-                          <Sparkles className="w-3 h-3" />
-                        )}
-                        <span>Hand Back to AI</span>
+                        <span>Assign to Me</span>
                       </button>
                     )}
                   </div>
@@ -1112,17 +857,17 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                 ) : messages.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center max-w-md mx-auto text-center py-6">
                     <div className="w-12 h-12 rounded-2xl bg-white dark:bg-[#0B101B] border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center justify-center mb-3">
-                      <Sparkles className="w-5 h-5 text-[#0052FF]" />
+                      <MessageSquare className="w-5 h-5 text-[#0052FF]" />
                     </div>
                     <h3 className="font-display font-bold text-base text-[#070B14] dark:text-white">
                       {isAdmin
                         ? `Start a conversation with ${activeChatMeta?.clientName || 'this client'}`
-                        : 'Instant AI + Live Support Team'}
+                        : 'Chat directly with BYOX Support'}
                     </h3>
                     <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                       {isAdmin
-                        ? 'Sending a manual message automatically assigns this thread to you and pauses AI.'
-                        : 'Ask anything about Meta agency accounts, BMs, USDT deposits, or replacements — get an instant reply anytime, or connect directly to a live agent.'}
+                        ? 'Send a direct reply to this client. Messages deliver instantly in real time.'
+                        : 'Send a message anytime — our team receives it directly in the live inbox and replies here.'}
                     </p>
                     {!isAdmin && (
                       <div className="flex flex-wrap justify-center gap-2 mt-5">
@@ -1144,11 +889,8 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                     const prev = idx > 0 ? messages[idx - 1] : null;
                     const showDayDivider =
                       idx === 0 || !isSameDay(prev?.createdAt || null, msg.createdAt);
-                    const isAiMsg = msg.senderRole === 'ai';
-                    // Admins see BOTH manual admin replies and AI replies on the RIGHT (support side);
-                    // Only customer messages (senderRole === 'user') appear on the LEFT.
                     const isMine = isAdmin
-                      ? msg.senderRole === 'admin' || msg.senderRole === 'ai'
+                      ? msg.senderRole === 'admin'
                       : msg.senderRole === 'user';
 
                     return (
@@ -1164,32 +906,18 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                         <div className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
                           <div
                             className={`max-w-[85%] sm:max-w-[72%] px-3.5 py-2.5 shadow-[0_2px_8px_-4px_rgba(7,11,20,0.16)] ${
-                              isMine && isAiMsg
-                                ? 'bg-indigo-600 text-white rounded-2xl rounded-br-sm'
-                                : isMine
+                              isMine
                                 ? 'bg-[#0052FF] text-white rounded-2xl rounded-br-sm'
                                 : 'bg-white dark:bg-[#111827] text-[#070B14] dark:text-slate-100 border border-slate-200/75 dark:border-slate-800 rounded-2xl rounded-bl-sm'
                             }`}
                           >
-                            {/* Sender label */}
-                            {isAiMsg && isAdmin && (
-                              <div className="inline-flex items-center gap-1 text-[10.5px] font-bold text-indigo-100 mb-0.5">
-                                <Sparkles className="w-3 h-3" />
-                                <span>BYOX AI · Instant</span>
-                              </div>
-                            )}
-                            {isAiMsg && !isAdmin && (
-                              <div className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[#0052FF] dark:text-blue-400 mb-0.5">
-                                <span>BYOX Team</span>
-                              </div>
-                            )}
                             {!isMine && msg.senderRole === 'admin' && (
                               <div className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 mb-0.5">
                                 <ShieldCheck className="w-3 h-3" />
-                                <span>{msg.senderName} · Live Agent</span>
+                                <span>{msg.senderName} · BYOX Support</span>
                               </div>
                             )}
-                            {isMine && !isAiMsg && isAdmin && msg.senderId !== profile.uid && (
+                            {isMine && isAdmin && msg.senderId !== profile.uid && (
                               <div className="text-[10.5px] font-semibold text-blue-100 mb-0.5">
                                 Replied by {msg.senderName}
                               </div>
@@ -1206,11 +934,7 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
 
                             <div
                               className={`flex items-center justify-end gap-1 mt-1 text-[10px] font-mono tabular-nums ${
-                                isMine && isAiMsg
-                                  ? 'text-indigo-100/90'
-                                  : isMine
-                                  ? 'text-blue-100/90'
-                                  : 'text-slate-400'
+                                isMine ? 'text-blue-100/90' : 'text-slate-400'
                               }`}
                             >
                               <span>{formatMessageTime(msg.createdAt)}</span>
@@ -1221,22 +945,6 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                       </React.Fragment>
                     );
                   })
-                )}
-
-                {/* Live WhatsApp-style Typing Indicator (Client side) */}
-                {!isAdmin && aiThinking && (
-                  <div className="flex justify-start">
-                    <div className="px-4 py-3 rounded-2xl rounded-bl-sm bg-white dark:bg-[#111827] border border-slate-200/75 dark:border-slate-800 shadow-xs inline-flex items-center gap-2">
-                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                        typing
-                      </span>
-                      <span className="inline-flex items-center gap-1 ml-0.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#0052FF] animate-bounce [animation-delay:-0.2s]" />
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#0052FF] animate-bounce [animation-delay:-0.1s]" />
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#0052FF] animate-bounce" />
-                      </span>
-                    </div>
-                  </div>
                 )}
 
                 <div ref={endRef} />
@@ -1264,22 +972,6 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
               {/* Message Composer */}
               <div className="px-3 sm:px-4 py-3 bg-white dark:bg-[#0B101B] border-t border-slate-200/70 dark:border-slate-800 shrink-0">
                 <div className="flex items-end gap-2">
-                  {isAdmin && messages.length > 0 && (
-                    <button
-                      type="button"
-                      disabled={draftingAi}
-                      onClick={handleAdminDraftAiReply}
-                      title="Draft instant friendly AI reply"
-                      aria-label="Draft instant friendly AI reply"
-                      className="w-11 h-11 rounded-full bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/70 text-indigo-600 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60 flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:opacity-60"
-                    >
-                      {draftingAi ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Sparkles className="w-4 h-4" />
-                      )}
-                    </button>
-                  )}
                   <textarea
                     ref={inputRef}
                     rows={1}
@@ -1289,11 +981,7 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                     onKeyDown={handleKeyDown}
                     placeholder={
                       isAdmin
-                        ? isAiActive
-                          ? `Reply manually to ${activeChatMeta?.clientName || 'client'} (pauses AI)…`
-                          : `Reply to ${activeChatMeta?.clientName || 'client'}…`
-                        : isHandoffPending
-                        ? 'Add any details (TxID, Order ID) while we connect an agent…'
+                        ? `Reply to ${activeChatMeta?.clientName || 'client'}…`
                         : 'Type your message…'
                     }
                     className="flex-1 min-h-[42px] max-h-28 px-4 py-2.5 rounded-2xl bg-slate-100/90 dark:bg-slate-800/80 border border-transparent focus:border-[#0052FF] focus:bg-white dark:focus:bg-slate-900 text-sm resize-none focus:outline-none transition-colors"

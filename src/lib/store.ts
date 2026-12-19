@@ -8,7 +8,6 @@ import {
   onSnapshot,
   orderBy,
   query,
-  runTransaction,
   serverTimestamp,
   setDoc,
   Timestamp,
@@ -1215,12 +1214,12 @@ export async function updateUserDisplayName(profile: UserProfile, displayName: s
   }
 }
 
-// === Real-Time WhatsApp-Style Support Inbox (AI + Manual Agent Handoff) ===
+// === Real-Time WhatsApp-Style Support Inbox (Direct Client ↔ Admin) ===
 
 function mapSupportChat(data: Record<string, unknown>, id: string): SupportChat {
   const rawRole = String(data.lastSenderRole || 'user');
-  const lastSenderRole: SupportChat['lastSenderRole'] =
-    rawRole === 'admin' ? 'admin' : rawRole === 'ai' ? 'ai' : 'user';
+  const lastSenderRole: UserRole =
+    rawRole === 'admin' || rawRole === 'ai' ? 'admin' : 'user';
   return {
     clientUid: String(data.clientUid || id),
     clientName: String(data.clientName || 'Client'),
@@ -1231,10 +1230,8 @@ function mapSupportChat(data: Record<string, unknown>, id: string): SupportChat 
     unreadForAdmin: Number(data.unreadForAdmin || 0),
     unreadForUser: Number(data.unreadForUser || 0),
     status: data.status === 'resolved' ? 'resolved' : 'open',
-    aiEnabled: data.aiEnabled !== false,
     assignedAdminId: typeof data.assignedAdminId === 'string' ? data.assignedAdminId : '',
     assignedAdminName: typeof data.assignedAdminName === 'string' ? data.assignedAdminName : '',
-    handoffRequested: Boolean(data.handoffRequested),
     createdAt: toDate(data.createdAt),
     updatedAt: toDate(data.updatedAt),
   };
@@ -1244,21 +1241,18 @@ function mapChatMessage(data: Record<string, unknown>, id: string): SupportChatM
   const rawRole = String(data.senderRole || 'user');
   const rawEmail = String(data.senderEmail || '').toLowerCase();
   const rawName = String(data.senderName || '');
-  const isAiIdentity =
+  const isLegacySupport =
     rawRole === 'ai' ||
     rawEmail === 'ai@byox.desk' ||
     rawEmail === 'support@byox.desk' ||
     rawName === 'BYOX AI';
-  const senderRole: SupportChatMessage['senderRole'] = isAiIdentity
-    ? 'ai'
-    : rawRole === 'admin'
-    ? 'admin'
-    : 'user';
+  const senderRole: UserRole =
+    rawRole === 'admin' || isLegacySupport ? 'admin' : 'user';
   return {
     id: String(data.id || id),
     chatId: String(data.chatId || ''),
     senderId: String(data.senderId || ''),
-    senderName: rawName || 'User',
+    senderName: isLegacySupport ? 'BYOX Support' : rawName || 'User',
     senderEmail: String(data.senderEmail || ''),
     senderRole,
     text: String(data.text || ''),
@@ -1361,15 +1355,12 @@ export async function sendSupportChatMessage(params: {
         unreadForAdmin: isFromAdmin ? 0 : 1,
         unreadForUser: isFromAdmin ? 1 : 0,
         status: 'open',
-        aiEnabled: !isFromAdmin,
         assignedAdminId: isFromAdmin ? params.sender.uid : '',
         assignedAdminName: isFromAdmin ? clip(params.sender.displayName || 'Agent', 80) : '',
-        handoffRequested: false,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
     } else if (isFromAdmin) {
-      // Admin reply automatically takes over thread into Manual Agent mode
       const existingData = existingSnap.data() as Record<string, unknown>;
       const hasAssignedAdmin = typeof existingData.assignedAdminId === 'string' && existingData.assignedAdminId.length > 0;
       batch.update(chatRef, {
@@ -1378,8 +1369,6 @@ export async function sendSupportChatMessage(params: {
         lastMessageAt: serverTimestamp(),
         unreadForAdmin: 0,
         unreadForUser: increment(1),
-        aiEnabled: false,
-        handoffRequested: false,
         ...(hasAssignedAdmin
           ? {}
           : {
@@ -1418,144 +1407,6 @@ export async function sendSupportChatMessage(params: {
   }
 }
 
-export async function getChatMessagesOnce(clientUid: string, maxCount = 12): Promise<SupportChatMessage[]> {
-  try {
-    const q = query(
-      collection(db, 'supportChats', clientUid, 'messages'),
-      orderBy('createdAt', 'desc'),
-      limit(maxCount)
-    );
-    const snap = await getDocs(q);
-    return snap.docs
-      .map((d) => mapChatMessage(d.data() as Record<string, unknown>, d.id))
-      .reverse();
-  } catch (error) {
-    console.error('Unable to read chat history:', error);
-    return [];
-  }
-}
-
-export async function saveSupportAiReply(params: {
-  actor: UserProfile;
-  chatClientUid: string;
-  replyText: string;
-}): Promise<boolean> {
-  const cleanText = clip(params.replyText, 1200);
-  if (!cleanText) return false;
-  const chatRef = doc(db, 'supportChats', params.chatClientUid);
-  const msgId = makeId('ai');
-  const msgRef = doc(db, 'supportChats', params.chatClientUid, 'messages', msgId);
-  const preview = clip(cleanText, 400);
-  const isActorAdmin = params.actor.role === 'admin' && params.actor.uid !== params.chatClientUid;
-
-  try {
-    const committed = await runTransaction(db, async (tx) => {
-      const latestSnap = await tx.get(chatRef);
-      if (!latestSnap.exists()) return false;
-      const data = latestSnap.data() as Record<string, unknown>;
-      // Strictly skip if manually assigned, handoff requested, resolved, or already answered!
-      if (data.aiEnabled === false) return false;
-      if (data.handoffRequested === true) return false;
-      if (data.status === 'resolved') return false;
-      if (data.lastSenderRole !== 'user') return false;
-
-      tx.update(chatRef, {
-        lastMessage: preview,
-        lastSenderRole: 'ai',
-        lastMessageAt: serverTimestamp(),
-        unreadForUser: isActorAdmin ? increment(1) : 0,
-        updatedAt: serverTimestamp(),
-      });
-      tx.set(msgRef, {
-        id: msgId,
-        chatId: params.chatClientUid,
-        senderId: params.actor.uid,
-        senderName: 'BYOX AI',
-        senderEmail: 'ai@byox.desk',
-        // Store 'admin' when sent from the admin side so older/cached client tabs
-        // still render AI replies on the incoming support (left) side; our mapper
-        // identifies it as 'ai' via senderEmail/senderName.
-        senderRole: isActorAdmin ? 'admin' : 'ai',
-        text: cleanText,
-        createdAt: serverTimestamp(),
-      });
-      return true;
-    });
-    return committed;
-  } catch (error) {
-    console.error('Unable to save AI reply:', error);
-    return false;
-  }
-}
-
-export async function flagSupportChatHandoffByAdmin(clientUid: string): Promise<void> {
-  try {
-    await updateDoc(doc(db, 'supportChats', clientUid), {
-      handoffRequested: true,
-      aiEnabled: false,
-      assignedAdminId: '',
-      assignedAdminName: '',
-      status: 'open',
-      updatedAt: serverTimestamp(),
-    });
-  } catch (error) {
-    console.error('Unable to flag handoff:', error);
-  }
-}
-
-export async function requestSupportAgentHandoff(clientProfile: UserProfile): Promise<void> {
-  const chatRef = doc(db, 'supportChats', clientProfile.uid);
-  try {
-    const existingSnap = await getDoc(chatRef);
-    if (!existingSnap.exists()) {
-      const batch = writeBatch(db);
-      const msgId = makeId('msg');
-      const msgRef = doc(db, 'supportChats', clientProfile.uid, 'messages', msgId);
-      const note = 'Hi team, please connect me with a live support agent.';
-      batch.set(chatRef, {
-        clientUid: clientProfile.uid,
-        clientName: clip(clientProfile.displayName || 'Client', 80),
-        clientEmail: clip(clientProfile.email || '', 160),
-        lastMessage: note,
-        lastSenderRole: 'user',
-        lastMessageAt: serverTimestamp(),
-        unreadForAdmin: 1,
-        unreadForUser: 0,
-        status: 'open',
-        aiEnabled: true,
-        assignedAdminId: '',
-        assignedAdminName: '',
-        handoffRequested: false,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      batch.set(msgRef, {
-        id: msgId,
-        chatId: clientProfile.uid,
-        senderId: clientProfile.uid,
-        senderName: clip(clientProfile.displayName || 'Client', 80),
-        senderEmail: clip(clientProfile.email || '', 160),
-        senderRole: 'user',
-        text: note,
-        createdAt: serverTimestamp(),
-      });
-      await batch.commit();
-    }
-
-    await updateDoc(chatRef, {
-      handoffRequested: true,
-      aiEnabled: false,
-      assignedAdminId: '',
-      assignedAdminName: '',
-      status: 'open',
-      ...(existingSnap.exists() ? { unreadForAdmin: increment(1) } : {}),
-      updatedAt: serverTimestamp(),
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, `supportChats/${clientProfile.uid}`);
-  }
-}
-
 export async function assignSupportChatToAdmin(
   actor: UserProfile,
   clientUid: string,
@@ -1563,8 +1414,6 @@ export async function assignSupportChatToAdmin(
 ): Promise<void> {
   try {
     await updateDoc(doc(db, 'supportChats', clientUid), {
-      aiEnabled: false,
-      handoffRequested: false,
       assignedAdminId: assignee.uid,
       assignedAdminName: clip(assignee.displayName || 'Agent', 80),
       status: 'open',
@@ -1578,42 +1427,7 @@ export async function assignSupportChatToAdmin(
       action: 'Assigned support chat to agent',
       category: 'admin',
       target: clientUid,
-      details: `Connected manually to ${assignee.displayName}`,
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, `supportChats/${clientUid}`);
-  }
-}
-
-export async function setSupportChatAiMode(
-  admin: UserProfile,
-  clientUid: string,
-  enabled: boolean
-): Promise<void> {
-  try {
-    await updateDoc(doc(db, 'supportChats', clientUid), {
-      aiEnabled: enabled,
-      ...(enabled
-        ? {
-            assignedAdminId: '',
-            assignedAdminName: '',
-            handoffRequested: false,
-          }
-        : {
-            assignedAdminId: admin.uid,
-            assignedAdminName: clip(admin.displayName || 'Agent', 80),
-            handoffRequested: false,
-          }),
-      updatedAt: serverTimestamp(),
-    });
-    await logActivity({
-      actorId: admin.uid,
-      actorEmail: admin.email,
-      actorName: admin.displayName,
-      action: enabled ? 'Handed chat back to AI' : 'Switched chat to manual agent',
-      category: 'admin',
-      target: clientUid,
-      details: enabled ? 'AI instant replies re-enabled' : `Taken over by ${admin.displayName}`,
+      details: `Assigned to ${assignee.displayName}`,
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `supportChats/${clientUid}`);

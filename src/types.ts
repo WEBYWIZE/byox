@@ -101,7 +101,7 @@ export interface SupportTicket {
 }
 
 export type SupportChatStatus = 'open' | 'resolved';
-export type ChatSenderRole = UserRole | 'ai';
+export type ChatSenderRole = UserRole;
 
 export interface SupportChat {
   clientUid: string;
@@ -113,10 +113,8 @@ export interface SupportChat {
   unreadForAdmin: number;
   unreadForUser: number;
   status: SupportChatStatus;
-  aiEnabled?: boolean;
   assignedAdminId?: string;
   assignedAdminName?: string;
-  handoffRequested?: boolean;
   createdAt: Date | null;
   updatedAt: Date | null;
 }
