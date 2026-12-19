@@ -18,13 +18,12 @@ import {
   deleteDoc,
 } from 'firebase/firestore';
 import { User } from 'firebase/auth';
-import { ADMIN_EMAIL, auth, db, handleFirestoreError, OperationType } from './firebase';
+import { ADMIN_EMAIL, db, handleFirestoreError, OperationType } from './firebase';
 import {
   ActivityCategory,
   ActivityLog,
   AdAccountStatus,
   AgencyAdAccount,
-  ChatAttachment,
   CurrencyType,
   ListingStatus,
   PlatformType,
@@ -1241,20 +1240,6 @@ function mapSupportChat(data: Record<string, unknown>, id: string): SupportChat 
   };
 }
 
-function mapAttachment(raw: unknown): ChatAttachment | undefined {
-  if (!raw || typeof raw !== 'object') return undefined;
-  const obj = raw as Record<string, unknown>;
-  const url = typeof obj.url === 'string' ? obj.url : '';
-  const name = typeof obj.name === 'string' ? obj.name : '';
-  const mimeType = typeof obj.mimeType === 'string' ? obj.mimeType : '';
-  const size = Number(obj.size || 0);
-  const kind = obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'file' ? obj.kind : null;
-  if (!url || !name || !mimeType || !kind || !Number.isFinite(size) || size <= 0) {
-    return undefined;
-  }
-  return { url, name, mimeType, size, kind };
-}
-
 function mapChatMessage(data: Record<string, unknown>, id: string): SupportChatMessage {
   const rawRole = String(data.senderRole || 'user');
   const rawEmail = String(data.senderEmail || '').toLowerCase();
@@ -1269,7 +1254,6 @@ function mapChatMessage(data: Record<string, unknown>, id: string): SupportChatM
     : rawRole === 'admin'
     ? 'admin'
     : 'user';
-  const attachment = mapAttachment(data.attachment);
   return {
     id: String(data.id || id),
     chatId: String(data.chatId || ''),
@@ -1278,7 +1262,6 @@ function mapChatMessage(data: Record<string, unknown>, id: string): SupportChatM
     senderEmail: String(data.senderEmail || ''),
     senderRole,
     text: String(data.text || ''),
-    ...(attachment ? { attachment } : {}),
     createdAt: toDate(data.createdAt),
   };
 }
@@ -1347,75 +1330,21 @@ export function subscribeChatMessages(
   );
 }
 
-export const MAX_SUPPORT_MEDIA_BYTES = 25 * 1024 * 1024; // 25 MB
-
-export async function uploadSupportAttachment(file: File): Promise<ChatAttachment> {
-  if (!file || file.size <= 0) {
-    throw new Error('Selected file is empty.');
-  }
-  if (file.size > MAX_SUPPORT_MEDIA_BYTES) {
-    throw new Error('File too large. Maximum allowed size is 25 MB.');
-  }
-  const currentUser = auth.currentUser;
-  if (!currentUser) {
-    throw new Error('Please sign in again to upload files.');
-  }
-  const token = await currentUser.getIdToken();
-  const res = await fetch('/api/support-media/upload', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': file.type || 'application/octet-stream',
-      'X-File-Name': encodeURIComponent(file.name || 'attachment'),
-    },
-    body: file,
-  });
-
-  const data = (await res.json().catch(() => ({}))) as Partial<ChatAttachment> & {
-    error?: string;
-  };
-  if (!res.ok) {
-    throw new Error(data.error || 'Could not upload attachment. Please retry.');
-  }
-  const mapped = mapAttachment(data);
-  if (!mapped) {
-    throw new Error('Invalid upload response received from server.');
-  }
-  return mapped;
-}
-
-export function getAttachmentPreviewLabel(attachment: ChatAttachment): string {
-  if (attachment.kind === 'image') return '📷 Photo';
-  if (attachment.kind === 'video') return '🎬 Video';
-  return `📎 ${attachment.name}`;
-}
-
 export async function sendSupportChatMessage(params: {
   sender: UserProfile;
   chatClientUid: string;
   clientName: string;
   clientEmail: string;
   text: string;
-  attachment?: ChatAttachment;
 }): Promise<void> {
   const cleanText = clip(params.text, 1200);
-  const attachment = params.attachment;
-  if (!cleanText && !attachment) return;
+  if (!cleanText) return;
   const isFromAdmin = params.sender.role === 'admin';
   const senderRole: UserRole = isFromAdmin ? 'admin' : 'user';
   const chatRef = doc(db, 'supportChats', params.chatClientUid);
   const msgId = makeId('msg');
   const msgRef = doc(db, 'supportChats', params.chatClientUid, 'messages', msgId);
-  const preview = clip(
-    cleanText
-      ? attachment
-        ? `${attachment.kind === 'image' ? '📷' : attachment.kind === 'video' ? '🎬' : '📎'} ${cleanText}`
-        : cleanText
-      : attachment
-      ? getAttachmentPreviewLabel(attachment)
-      : '',
-    400
-  );
+  const preview = clip(cleanText, 400);
 
   try {
     const existingSnap = await getDoc(chatRef);
@@ -1480,7 +1409,6 @@ export async function sendSupportChatMessage(params: {
       senderEmail: clip(params.sender.email || '', 160),
       senderRole,
       text: cleanText,
-      ...(attachment ? { attachment } : {}),
       createdAt: serverTimestamp(),
     });
 

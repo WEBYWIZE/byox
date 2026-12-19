@@ -121,16 +121,6 @@ export interface SupportChat {
   updatedAt: Date | null;
 }
 
-export type ChatAttachmentKind = 'image' | 'video' | 'file';
-
-export interface ChatAttachment {
-  url: string;
-  name: string;
-  mimeType: string;
-  size: number;
-  kind: ChatAttachmentKind;
-}
-
 export interface SupportChatMessage {
   id: string;
   chatId: string;
@@ -139,7 +129,6 @@ export interface SupportChatMessage {
   senderEmail: string;
   senderRole: ChatSenderRole;
   text: string;
-  attachment?: ChatAttachment;
   createdAt: Date | null;
 }
 

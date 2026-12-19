@@ -218,24 +218,12 @@ service cloud.firestore {
       data.updatedAt is timestamp;
     }
 
-    function isValidChatAttachment(att) {
-      return att is map &&
-        att.keys().hasAll(['url', 'name', 'mimeType', 'size', 'kind']) &&
-        att.keys().hasOnly(['url', 'name', 'mimeType', 'size', 'kind']) &&
-        att.url is string && att.url.size() >= 1 && att.url.size() <= 400 &&
-        att.url.matches('^/api/support-media/[a-zA-Z0-9._-]+$') &&
-        isNonEmptyString(att.name, 160) &&
-        isNonEmptyString(att.mimeType, 100) &&
-        att.size is number && att.size >= 1 && att.size <= 26214400 &&
-        att.kind in ['image', 'video', 'file'];
-    }
-
     function isValidChatMessage(data) {
       return data.keys().hasAll([
         'id', 'chatId', 'senderId', 'senderName', 'senderEmail', 'senderRole', 'text', 'createdAt'
       ]) &&
       data.keys().hasOnly([
-        'id', 'chatId', 'senderId', 'senderName', 'senderEmail', 'senderRole', 'text', 'attachment', 'createdAt'
+        'id', 'chatId', 'senderId', 'senderName', 'senderEmail', 'senderRole', 'text', 'createdAt'
       ]) &&
       isValidId(data.id) &&
       isValidId(data.chatId) &&
@@ -243,9 +231,7 @@ service cloud.firestore {
       isNonEmptyString(data.senderName, 80) &&
       isNonEmptyString(data.senderEmail, 160) &&
       data.senderRole in ['user', 'admin', 'ai'] &&
-      isStringMax(data.text, 1200) &&
-      (data.text.size() >= 1 || ('attachment' in data && isValidChatAttachment(data.attachment))) &&
-      (!('attachment' in data) || isValidChatAttachment(data.attachment)) &&
+      isNonEmptyString(data.text, 1200) &&
       data.createdAt is timestamp;
     }
 

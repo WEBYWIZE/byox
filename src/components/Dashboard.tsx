@@ -338,23 +338,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
           const lastMsg = history[history.length - 1];
           if (!lastMsg || lastMsg.senderRole !== 'user') return;
 
-          const formatForAi = (m: typeof lastMsg) =>
-            m.text ||
-            (m.attachment
-              ? `[Customer attached a ${m.attachment.kind === 'image' ? 'screenshot/image' : m.attachment.kind}: ${m.attachment.name}]`
-              : '');
-
           const matchedUser = users.find((u) => u.uid === chat.clientUid);
           const res = await fetch('/api/support-ai/reply', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               clientName: chat.clientName || 'there',
-              userMessage: formatForAi(lastMsg),
+              userMessage: lastMsg.text,
               history: history.slice(0, -1).map((m) => ({
                 senderRole: m.senderRole,
                 senderName: m.senderName,
-                text: formatForAi(m),
+                text: m.text,
               })),
               walletUsd: matchedUser?.walletUsd,
               accountsIssued: matchedUser?.accountsIssued,
