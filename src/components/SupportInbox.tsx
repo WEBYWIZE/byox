@@ -11,6 +11,7 @@ import {
   Search,
   Send,
   ShieldCheck,
+  Sparkles,
   User,
   UserCheck,
   X,
@@ -21,6 +22,7 @@ import {
   SupportTicket,
   UserProfile,
 } from '../types';
+import { auth } from '../lib/firebase';
 import {
   assignSupportChatToAdmin,
   markSupportChatRead,
@@ -30,6 +32,8 @@ import {
 } from '../lib/store';
 import { formatRelativeTime } from '../data/catalog';
 import { ByoxIcon } from './BrandMark';
+
+type AiDraftStyle = 'match' | 'hinglish' | 'english' | 'short';
 
 interface SupportInboxProps {
   profile: UserProfile;
@@ -155,11 +159,33 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
   const [showNewChatPicker, setShowNewChatPicker] = useState(false);
   const [newChatSearch, setNewChatSearch] = useState('');
   const [showLegacyTickets, setShowLegacyTickets] = useState(false);
+  const [aiDrafting, setAiDrafting] = useState(false);
+  const [aiDraftingStyle, setAiDraftingStyle] = useState<AiDraftStyle | null>(null);
+  const [isTypingDraft, setIsTypingDraft] = useState(false);
 
   const endRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const assignMenuRef = useRef<HTMLDivElement | null>(null);
   const lastReadMarkRef = useRef<string>('');
+  const typewriterTimerRef = useRef<number | null>(null);
+  const lastGeneratedDraftRef = useRef<string>('');
+
+  const stopTypewriter = () => {
+    if (typewriterTimerRef.current !== null) {
+      window.clearInterval(typewriterTimerRef.current);
+      typewriterTimerRef.current = null;
+    }
+    setIsTypingDraft(false);
+  };
+
+  // Stop any running typewriter animation when unmounting or switching chats
+  useEffect(() => {
+    stopTypewriter();
+    lastGeneratedDraftRef.current = '';
+    return () => {
+      stopTypewriter();
+    };
+  }, [selectedClientUid]);
 
   // Close assign dropdown on outside click
   useEffect(() => {
@@ -332,10 +358,88 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
   const chatDocExistsForAdmin = isAdmin && chats.some((c) => c.clientUid === selectedClientUid);
   const assignedAdminName = activeChatMeta?.assignedAdminName || '';
 
+  const typeReplyIntoComposer = (fullText: string) => {
+    stopTypewriter();
+    lastGeneratedDraftRef.current = fullText;
+    setDraft('');
+    setIsTypingDraft(true);
+    const totalLen = fullText.length;
+    const chunkSize = Math.max(2, Math.ceil(totalLen / 34));
+    let cursor = 0;
+
+    typewriterTimerRef.current = window.setInterval(() => {
+      cursor = Math.min(totalLen, cursor + chunkSize);
+      setDraft(fullText.slice(0, cursor));
+      if (cursor >= totalLen) {
+        stopTypewriter();
+        inputRef.current?.focus();
+      }
+    }, 18);
+  };
+
+  const handleGenerateAiDraft = async (style: AiDraftStyle = 'match') => {
+    if (!isAdmin || !selectedClientUid || aiDrafting) return;
+
+    const latestCustomerMsg = [...messages].reverse().find((m) => m.senderRole === 'user');
+    const trimmedDraft = draft.trim();
+    const isFreshUserNote =
+      trimmedDraft.length > 0 && trimmedDraft !== lastGeneratedDraftRef.current.trim();
+    const agentNote = isFreshUserNote ? trimmedDraft : '';
+
+    if (!latestCustomerMsg && !agentNote) {
+      onNotify('Wait for a client message or type a short note to rewrite.');
+      return;
+    }
+
+    stopTypewriter();
+    setAiDrafting(true);
+    setAiDraftingStyle(style);
+    try {
+      const currentUser = auth.currentUser;
+      if (!currentUser) {
+        onNotify('Please sign in again to use AI Msg Maker.');
+        return;
+      }
+      const token = await currentUser.getIdToken();
+      const res = await fetch('/api/admin/ai-draft', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          clientName: activeChatMeta?.clientName || 'there',
+          userMessage: latestCustomerMsg?.text || '',
+          history: messages.slice(-12).map((m) => ({
+            senderRole: m.senderRole,
+            senderName: m.senderName,
+            text: m.text,
+          })),
+          walletUsd: matchedUserProfile?.walletUsd,
+          accountsIssued: matchedUserProfile?.accountsIssued,
+          style,
+          agentNote,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { draft?: string; error?: string };
+      if (!res.ok || !data.draft) {
+        onNotify(data.error || 'Could not write a reply right now. Please try again.');
+        return;
+      }
+      typeReplyIntoComposer(data.draft);
+    } catch {
+      onNotify('Unable to reach AI Msg Maker right now. Please try again.');
+    } finally {
+      setAiDrafting(false);
+      setAiDraftingStyle(null);
+    }
+  };
+
   const handleSend = async (customText?: string) => {
     const text = (customText ?? draft).trim();
     if (!text || sending || !selectedClientUid) return;
 
+    stopTypewriter();
     const targetName = isAdmin
       ? activeChatMeta?.clientName || matchedUserProfile?.displayName || 'Client'
       : profile.displayName || 'Client';
@@ -344,7 +448,10 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
       : profile.email;
 
     setSending(true);
-    if (customText === undefined) setDraft('');
+    if (customText === undefined) {
+      setDraft('');
+      lastGeneratedDraftRef.current = '';
+    }
     try {
       await sendSupportChatMessage({
         sender: profile,
@@ -950,38 +1057,106 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                 <div ref={endRef} />
               </div>
 
-              {/* Admin Quick Replies Strip */}
-              {isAdmin && messages.length > 0 && (
-                <div className="px-3 sm:px-4 pt-2 pb-1 bg-white dark:bg-[#0B101B] border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-1.5 overflow-x-auto shrink-0">
-                  {ADMIN_QUICK_REPLIES.map((reply) => (
+              {/* Admin AI Msg Maker & Quick Replies Strip */}
+              {isAdmin && (
+                <div className="px-3 sm:px-4 pt-2 pb-1.5 bg-white dark:bg-[#0B101B] border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-1.5 overflow-x-auto shrink-0">
+                  <button
+                    type="button"
+                    disabled={aiDrafting}
+                    onClick={() => handleGenerateAiDraft('match')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#0052FF] to-indigo-600 hover:from-[#0044D4] hover:to-indigo-700 text-white text-[11px] font-bold whitespace-nowrap shadow-xs transition-all cursor-pointer disabled:opacity-65 shrink-0"
+                    title="Auto-write a reply to the customer's question inside the box"
+                  >
+                    {aiDrafting && aiDraftingStyle === 'match' ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {aiDrafting && aiDraftingStyle === 'match'
+                        ? 'Writing…'
+                        : isTypingDraft
+                        ? 'Typing…'
+                        : 'AI Msg Maker'}
+                    </span>
+                  </button>
+
+                  {(
+                    [
+                      { id: 'hinglish', label: 'Hinglish' },
+                      { id: 'english', label: 'English' },
+                      { id: 'short', label: 'Short' },
+                    ] as const
+                  ).map((chip) => (
                     <button
-                      key={reply}
+                      key={chip.id}
                       type="button"
-                      onClick={() => {
-                        setDraft(reply);
-                        inputRef.current?.focus();
-                      }}
-                      className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:text-[#0052FF] dark:hover:text-blue-300 text-[11px] font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap transition-colors cursor-pointer shrink-0"
+                      disabled={aiDrafting}
+                      onClick={() => handleGenerateAiDraft(chip.id)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer disabled:opacity-60 shrink-0"
                     >
-                      {reply.slice(0, 34)}…
+                      {aiDrafting && aiDraftingStyle === chip.id && (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      )}
+                      <span>{chip.label}</span>
                     </button>
                   ))}
+
+                  {messages.length > 0 && (
+                    <>
+                      <span className="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-0.5 shrink-0" />
+                      {ADMIN_QUICK_REPLIES.map((reply) => (
+                        <button
+                          key={reply}
+                          type="button"
+                          onClick={() => {
+                            stopTypewriter();
+                            lastGeneratedDraftRef.current = '';
+                            setDraft(reply);
+                            inputRef.current?.focus();
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:text-[#0052FF] dark:hover:text-blue-300 text-[11px] font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap transition-colors cursor-pointer shrink-0"
+                        >
+                          {reply.slice(0, 32)}…
+                        </button>
+                      ))}
+                    </>
+                  )}
                 </div>
               )}
 
               {/* Message Composer */}
               <div className="px-3 sm:px-4 py-3 bg-white dark:bg-[#0B101B] border-t border-slate-200/70 dark:border-slate-800 shrink-0">
                 <div className="flex items-end gap-2">
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      disabled={aiDrafting}
+                      onClick={() => handleGenerateAiDraft('match')}
+                      title="Click to write reply with AI Msg Maker (no auto-send)"
+                      aria-label="Write reply with AI Msg Maker"
+                      className="w-11 h-11 rounded-full bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/70 text-indigo-600 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60 flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:opacity-60"
+                    >
+                      {aiDrafting ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-4 h-4" />
+                      )}
+                    </button>
+                  )}
                   <textarea
                     ref={inputRef}
                     rows={1}
                     maxLength={1200}
                     value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
+                    onChange={(e) => {
+                      if (isTypingDraft) stopTypewriter();
+                      setDraft(e.target.value);
+                    }}
                     onKeyDown={handleKeyDown}
                     placeholder={
                       isAdmin
-                        ? `Reply to ${activeChatMeta?.clientName || 'client'}…`
+                        ? 'Type a reply or click AI Msg Maker to write it for you…'
                         : 'Type your message…'
                     }
                     className="flex-1 min-h-[42px] max-h-28 px-4 py-2.5 rounded-2xl bg-slate-100/90 dark:bg-slate-800/80 border border-transparent focus:border-[#0052FF] focus:bg-white dark:focus:bg-slate-900 text-sm resize-none focus:outline-none transition-colors"
@@ -1001,7 +1176,11 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                   </button>
                 </div>
                 <div className="flex items-center justify-between mt-1.5 px-1 text-[10.5px] text-slate-400">
-                  <span>Enter to send · Shift+Enter for new line</span>
+                  <span>
+                    {isAdmin
+                      ? 'Tip: Type a short note + click AI Msg Maker to rewrite, or click directly to draft'
+                      : 'Enter to send · Shift+Enter for new line'}
+                  </span>
                   <span className="font-mono tabular-nums">{draft.length}/1200</span>
                 </div>
               </div>
