@@ -18,6 +18,7 @@ import { Dashboard, DashboardSection } from './components/Dashboard';
 import { AuthModal } from './components/AuthModal';
 import { BuyAccountModal } from './components/BuyAccountModal';
 import { TopUpModal } from './components/TopUpModal';
+import { ByoxLogo } from './components/BrandMark';
 
 function ByoxApp() {
   const [authReady, setAuthReady] = useState(false);
@@ -160,10 +161,11 @@ function ByoxApp() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="flex items-center gap-3 text-slate-600 text-sm font-medium">
-          <Loader2 className="w-5 h-5 animate-spin text-[#0052FF]" />
-          Loading BYOX...
+      <div className="min-h-screen bg-white dark:bg-[#070B14] flex flex-col items-center justify-center gap-4">
+        <ByoxLogo autoDark />
+        <div className="flex items-center gap-2.5 text-slate-500 dark:text-slate-400 text-xs font-medium">
+          <Loader2 className="w-4 h-4 animate-spin text-[#0052FF]" />
+          Loading workspace...
         </div>
       </div>
     );

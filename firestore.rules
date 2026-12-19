@@ -212,8 +212,8 @@ service cloud.firestore {
         (incoming().role == 'user' || isAdmin()) &&
         incoming().status == 'active' &&
         incoming().accountsIssued == 0 &&
-        incoming().walletInr <= 500000 &&
-        incoming().walletUsd <= 6000 &&
+        incoming().walletInr == 0 &&
+        incoming().walletUsd == 0 &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
       allow update: if isSignedIn() && isValidId(uid) && isValidUserProfile(incoming()) &&

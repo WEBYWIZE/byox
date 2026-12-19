@@ -1,51 +1,101 @@
 import React from 'react';
 import { PlatformType } from '../types';
 
+export const BYOX_ICON_SRC =
+  '/assets/aistudio/1ce0c270-010e-48ee-89b0-82b1dfe0b972_c2c2c981.png';
+export const BYOX_WORDMARK_SRC =
+  '/assets/aistudio/e63a5f7c-3a45-4c51-96e2-4944b3c03af7_aced02a6.png';
+
+interface ByoxIconProps {
+  sizeClass?: string;
+  dark?: boolean;
+  autoDark?: boolean;
+  className?: string;
+}
+
+export const ByoxIcon: React.FC<ByoxIconProps> = ({
+  sizeClass = 'w-8 h-8',
+  dark = false,
+  autoDark = false,
+  className = '',
+}) => {
+  const toneClass = autoDark
+    ? 'mix-blend-multiply dark:invert dark:mix-blend-screen'
+    : dark
+      ? 'invert mix-blend-screen'
+      : 'mix-blend-multiply';
+
+  return (
+    <span
+      className={`relative inline-block overflow-hidden shrink-0 select-none ${sizeClass} ${className}`}
+    >
+      <img
+        src={BYOX_ICON_SRC}
+        alt="BYOX"
+        draggable={false}
+        className={`absolute max-w-none w-[132.84%] h-[132.84%] left-[-16.31%] top-[-15.57%] pointer-events-none ${toneClass}`}
+      />
+    </span>
+  );
+};
+
 interface BrandMarkProps {
   compact?: boolean;
   dark?: boolean;
+  autoDark?: boolean;
   showSubtext?: boolean;
+  className?: string;
 }
 
 export const ByoxLogo: React.FC<BrandMarkProps> = ({
   compact = false,
   dark = false,
+  autoDark = false,
   showSubtext = false,
+  className = '',
 }) => {
-  const strokeColor = dark ? '#FFFFFF' : '#0A0E17';
-  const textColor = dark ? 'text-white' : 'text-[#0A0E17]';
+  const wordmarkTone = autoDark
+    ? 'brightness-0 dark:invert'
+    : dark
+      ? 'brightness-0 invert'
+      : 'brightness-0';
 
-  if (compact) {
-    return (
-      <span className="inline-flex items-center whitespace-nowrap shrink-0">
-        <span
-          className={`font-display font-extrabold tracking-tight border-2 px-2.5 py-0.5 leading-none text-lg ${
-            dark ? 'border-white text-white' : 'border-[#0A0E17] text-[#0A0E17]'
-          }`}
-        >
-          BYOX
-        </span>
-      </span>
-    );
-  }
+  const subtextTone = autoDark
+    ? 'text-slate-500 dark:text-slate-400'
+    : dark
+      ? 'text-slate-400'
+      : 'text-slate-500';
 
   return (
-    <span className="inline-flex flex-col items-center whitespace-nowrap shrink-0 select-none">
-      <span
-        className={`relative border-2 px-3 py-1 leading-none font-display font-extrabold tracking-[0.06em] text-[22px] ${textColor}`}
-        style={{ borderColor: strokeColor }}
-      >
-        BYOX
-        {showSubtext && (
-          <span
-            className={`absolute left-1/2 -translate-x-1/2 -bottom-[7px] px-1 text-[6.5px] font-bold tracking-[0.14em] uppercase leading-none ${
-              dark ? 'bg-[#0A0E17] text-slate-300' : 'bg-white text-[#0A0E17]'
-            }`}
-          >
-            BE YOUR OWN BRAND
-          </span>
-        )}
+    <span
+      className={`inline-flex flex-col items-start whitespace-nowrap shrink-0 select-none ${className}`}
+    >
+      <span className={`inline-flex items-center ${compact ? 'gap-2' : 'gap-2.5'}`}>
+        <ByoxIcon
+          sizeClass={compact ? 'w-7 h-7 sm:w-8 sm:h-8' : 'w-10 h-10 sm:w-11 sm:h-11'}
+          dark={dark}
+          autoDark={autoDark}
+        />
+        <span
+          className={`relative inline-block overflow-hidden shrink-0 ${
+            compact ? 'h-[14px] w-[66px] sm:h-[16px] sm:w-[75px]' : 'h-[20px] w-[94px] sm:h-[22px] sm:w-[103px]'
+          }`}
+        >
+          <img
+            src={BYOX_WORDMARK_SRC}
+            alt="BYOX"
+            draggable={false}
+            className={`absolute max-w-none w-[173.76%] h-[544.68%] left-[-57.92%] top-[-210.64%] pointer-events-none ${wordmarkTone}`}
+          />
+        </span>
       </span>
+      {showSubtext && (
+        <span
+          className={`mt-1.5 text-[9px] font-semibold tracking-[0.22em] uppercase leading-none ${subtextTone}`}
+        >
+          Be Your Own Brand
+        </span>
+      )}
     </span>
   );
 };

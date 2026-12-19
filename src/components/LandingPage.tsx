@@ -294,9 +294,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-white text-[#070B14] overflow-x-hidden">
+    <div className="min-h-screen bg-white text-[#070B14] overflow-x-clip">
       {/* === Floating Rounded-Pill Agency Header === */}
-      <header className="sticky top-0 z-40 px-2.5 sm:px-6 pt-2.5 sm:pt-4 pointer-events-none">
+      <header className="fixed top-0 left-0 right-0 z-40 px-2.5 sm:px-6 pt-2.5 sm:pt-4 pointer-events-none">
         <div
           onMouseLeave={() => setOpenNavMenu(null)}
           className="pointer-events-auto relative max-w-[1320px] mx-auto px-3 sm:px-6 lg:px-7 h-[56px] sm:h-[72px] rounded-full bg-white/96 backdrop-blur-xl border border-slate-200/80 shadow-[0_14px_44px_-16px_rgba(7,11,20,0.18)] flex items-center justify-between gap-2 sm:gap-6"
@@ -638,7 +638,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         ref={heroRef}
         onMouseMove={handleHeroMouseMove}
         onMouseLeave={handleHeroMouseLeave}
-        className="relative pt-6 pb-10 sm:pt-12 sm:pb-16 lg:pt-16 lg:pb-24 overflow-hidden bg-white"
+        className="relative pt-[90px] pb-10 sm:pt-[136px] sm:pb-16 lg:pt-[152px] lg:pb-24 overflow-hidden bg-white"
       >
         {/* High-res sculptural backdrop + architectural hairline grid + drifting ambient auras */}
         <motion.div
@@ -1212,25 +1212,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.25 }}
             transition={{ duration: 0.6, ease: EASE_OUT }}
-            className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-end mb-9 sm:mb-14"
+            className="max-w-3xl mx-auto text-center mb-9 sm:mb-14"
           >
-            <div className="lg:col-span-6">
-              <div className="text-xs font-bold tracking-[0.14em] text-[#0052FF] mb-2.5 sm:mb-3">
-                — Why BYOX?
-              </div>
-              <h2
-                className="font-display font-extrabold tracking-[-0.025em] text-[#070B14] leading-[1.06]"
-                style={{ fontSize: 'clamp(1.9rem, 3.6vw, 3.25rem)', textWrap: 'balance' }}
-              >
-                Your Growth,{' '}
-                <span className="text-[#0052FF]">Our Infrastructure</span>
-              </h2>
+            <div className="text-xs font-bold tracking-[0.14em] text-[#0052FF] mb-2.5 sm:mb-3">
+              — Why BYOX? —
             </div>
-            <div className="lg:col-span-6 lg:pl-10">
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-[540px]">
-                Built for serious media buyers, D2C brands, and agencies. Every user gets a self-service issuance panel, wallet ledger, multi-BM management, and complete activity visibility.
-              </p>
-            </div>
+            <h2
+              className="font-display font-extrabold tracking-[-0.025em] text-[#070B14] leading-[1.06] mb-3.5 sm:mb-4"
+              style={{ fontSize: 'clamp(1.9rem, 3.6vw, 3.25rem)', textWrap: 'balance' }}
+            >
+              Your Growth,{' '}
+              <span className="text-[#0052FF]">Our Infrastructure</span>
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-[600px] mx-auto">
+              Built for serious media buyers, D2C brands, and agencies. Every user gets a self-service issuance panel, wallet ledger, multi-BM management, and complete activity visibility.
+            </p>
           </motion.div>
 
           {/* Asymmetric Bento Grid */}
@@ -1376,13 +1372,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-12 items-center">
               {/* Left Copy & Action Column */}
-              <div className="lg:col-span-6 text-left">
+              <div className="lg:col-span-6 text-center flex flex-col items-center">
                 <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-3 py-1.5 text-[10px] sm:text-[11px] font-semibold tracking-[0.08em] sm:tracking-[0.09em] uppercase text-white/90 mb-5 sm:mb-7">
                   <span className="h-2 w-2 rounded-full bg-[#26A17B] shrink-0" />
                   <span>Meta Agency Ad Accounts &middot; 24/7</span>
                 </div>
 
-                <h2 className="font-display font-bold text-[32px] sm:text-[50px] lg:text-[56px] leading-[1.05] tracking-[-0.03em] text-white">
+                <h2 className="font-display font-bold text-[32px] sm:text-[50px] lg:text-[56px] leading-[1.05] tracking-[-0.03em] text-white text-center">
                   Agency ad
                   <br />
                   account access
@@ -1393,13 +1389,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </span>
                 </h2>
 
-                <p className="mt-4 sm:mt-6 max-w-[460px] text-[14px] sm:text-[16.5px] leading-[1.6] text-slate-300/80">
+                <p className="mt-4 sm:mt-6 max-w-[460px] mx-auto text-[14px] sm:text-[16.5px] leading-[1.6] text-slate-300/80 text-center">
                   Get a USD Meta agency ad account shared straight to your Business Manager. Account
                   disabled? Get a replacement from your pool. Need more budget? Top up with USDT
                   anytime.
                 </p>
 
-                <div className="mt-6 sm:mt-9 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-4 sm:gap-6">
+                <div className="mt-6 sm:mt-9 w-full flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-4 sm:gap-6">
                   <motion.button
                     type="button"
                     whileHover={{ scale: 1.03 }}
@@ -1418,14 +1414,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
                   <a
                     href="#why"
-                    className="group inline-flex items-center justify-center sm:justify-start gap-1.5 text-[14.5px] sm:text-[15px] font-semibold text-white/95 underline underline-offset-8 decoration-white/30 hover:decoration-[#60A5FA] hover:text-white transition-colors"
+                    className="group inline-flex items-center justify-center gap-1.5 text-[14.5px] sm:text-[15px] font-semibold text-white/95 underline underline-offset-8 decoration-white/30 hover:decoration-[#60A5FA] hover:text-white transition-colors"
                   >
                     How it works
                     <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                   </a>
                 </div>
 
-                <p className="mt-5 sm:mt-7 text-[12px] sm:text-[13px] text-slate-400 text-center sm:text-left">
+                <p className="mt-5 sm:mt-7 text-[12px] sm:text-[13px] text-slate-400 text-center">
                   Packages from $20 USDT &middot; Pay via TRC20 or BEP20
                 </p>
               </div>
@@ -1529,30 +1525,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         />
 
         <div className="relative z-10 max-w-[1380px] mx-auto px-4 sm:px-6">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 mb-7 sm:mb-9">
+          <div className="flex flex-col items-center text-center gap-5 sm:gap-6 mb-7 sm:mb-9">
             <motion.div
               initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.25 }}
               transition={{ duration: 0.55, ease: EASE_OUT }}
+              className="max-w-3xl mx-auto text-center"
             >
-              <div className="text-xs font-semibold text-[#0052FF] mb-2">
+              <div className="text-xs font-semibold tracking-[0.12em] uppercase text-[#0052FF] mb-2">
                 BYOX Services Catalog
               </div>
               <h2
-                className="font-display font-extrabold tracking-[-0.03em] text-[#070B14] mb-2 leading-[1.06]"
+                className="font-display font-extrabold tracking-[-0.03em] text-[#070B14] mb-2.5 leading-[1.06]"
                 style={{ fontSize: 'clamp(1.85rem, 3.4vw, 3rem)', textWrap: 'balance' }}
               >
                 Agency Accounts, FB Assets &amp; BMs
               </h2>
-              <p className="text-sm sm:text-base text-slate-600 max-w-[560px]">
+              <p className="text-sm sm:text-base text-slate-600 max-w-[580px] mx-auto">
                 Swipe or browse all verified Meta services — settled seamlessly in USDT with fast setup inside your dashboard.
               </p>
             </motion.div>
 
-            <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+            <div className="flex flex-wrap items-center justify-center gap-3 w-full">
               {/* Filter Tabs */}
-              <div className="w-full lg:w-auto overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
+              <div className="w-full sm:w-auto overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 flex sm:justify-center">
                 <div className="inline-flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl shadow-xs whitespace-nowrap">
                   {(
                     [
@@ -1610,7 +1607,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           {/* Supported High-Demand Niches Strip (clean unboxed text) */}
-          <div className="flex flex-wrap items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 mb-6 sm:mb-8 text-xs font-medium text-slate-500">
+          <div className="flex flex-wrap items-center justify-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 mb-6 sm:mb-8 text-xs font-medium text-slate-500 text-center">
             <span className="font-semibold text-[#070B14]">Supported niches:</span>
             {['Trading', 'Stock market', 'Forex', 'Games', 'Health'].map((n, idx) => (
               <React.Fragment key={n}>
@@ -1792,7 +1789,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <section id="support" className="py-14 sm:py-24 bg-white">
         <div className="max-w-[1380px] mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 sm:gap-14">
           <div className="lg:col-span-6">
-            <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#070B14] mb-5 sm:mb-6">
+            <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#070B14] mb-5 sm:mb-6 text-center">
               Frequently asked questions
             </h2>
             <div className="divide-y divide-slate-200 border-t border-b border-slate-200">
@@ -1833,16 +1830,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           <div className="lg:col-span-6">
-            <div className="flex items-center gap-2.5 text-[#0052FF] text-xs font-bold tracking-[0.12em] mb-2">
-              <MessageSquare className="w-4 h-4" />
-              DIRECT AGENCY DESK
+            <div className="text-center flex flex-col items-center mb-6">
+              <div className="flex items-center justify-center gap-2 text-[#0052FF] text-xs font-bold tracking-[0.12em] mb-2">
+                <MessageSquare className="w-4 h-4" />
+                DIRECT AGENCY DESK
+              </div>
+              <h3 className="font-display font-extrabold text-2xl sm:text-3xl text-[#070B14] mb-2.5 text-center">
+                Need bulk accounts?
+              </h3>
+              <p className="text-sm text-slate-600 max-w-[440px]">
+                Message our onboarding desk for volume pricing, custom BM setups, or priority support.
+              </p>
             </div>
-            <h3 className="font-display font-extrabold text-3xl text-[#070B14] mb-3">
-              Need bulk accounts?
-            </h3>
-            <p className="text-sm text-slate-600 mb-6">
-              Message our onboarding desk for volume pricing, custom BM setups, or priority support.
-            </p>
 
             {contactSent ? (
               <div className="rounded-2xl bg-[#EEF4FF] border border-[#0052FF]/20 p-8 text-center">
@@ -1904,231 +1903,133 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* Agency-Grade Dark Footer */}
-      <footer className="relative overflow-hidden bg-[#0A0E17] text-white border-t border-white/10">
-        {/* Subtle Ambient Glows */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[360px] rounded-full bg-[#0052FF]/18 blur-[120px]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 -right-32 w-[460px] h-[320px] rounded-full bg-[#26A17B]/10 blur-[110px]"
-        />
-
-        <div className="relative z-10 max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10">
-          {/* Top Agency CTA Band */}
-          <div className="py-12 sm:py-16 border-b border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-7">
-            <div className="max-w-[620px]">
-              <div className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] uppercase text-[#60A5FA] mb-3">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#26A17B]" />
-                Direct Meta Agency Infrastructure
-              </div>
-              <h2
-                className="font-display font-extrabold tracking-tight leading-[1.08] text-white"
-                style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.65rem)', textWrap: 'balance' }}
-              >
-                Ready to scale with verified Meta agency accounts?
-              </h2>
-              <p className="text-sm sm:text-base text-slate-400 mt-3 leading-relaxed">
-                Launch with $20 Meta Black Hat Agency lines (1 + 3 replacements), FB assets, and verified BMs — settled exclusively via USDT TRC20 &amp; BEP20.
-              </p>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-              <button
-                onClick={() => (userProfile ? onGoToDashboard() : onOpenAuth('signup'))}
-                className="byox-btn-shine inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#0052FF] hover:bg-[#1B6BFF] text-white text-sm font-semibold transition-all shadow-[0_14px_30px_-10px_rgba(0,82,255,0.55)] cursor-pointer whitespace-nowrap"
-              >
-                {userProfile ? 'Open Dashboard' : 'Create Free Account'}
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              <a
-                href="#accounts"
-                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/15 text-white text-sm font-semibold transition-colors whitespace-nowrap"
-              >
-                Browse Packages
-              </a>
-            </div>
-          </div>
-
-          {/* Main 12-Column Agency Directory */}
-          <div className="py-12 sm:py-16 grid grid-cols-2 lg:grid-cols-12 gap-x-6 gap-y-10 sm:gap-y-12">
-            {/* Brand Column */}
-            <div className="col-span-2 lg:col-span-4 lg:pr-8">
-              <a
-                href="#home"
-                onClick={(e) => {
-                  e.preventDefault();
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="inline-flex items-center mb-6"
-              >
-                <ByoxLogo dark showSubtext />
-              </a>
-
-              <p className="text-sm text-slate-400 leading-relaxed max-w-[340px]">
-                BYOX is an agency ad account marketplace built for performance media buyers, affiliates, and growth teams running Trading, Stock market, Forex, Games, and Health campaigns.
-              </p>
-
-              <div className="mt-6 space-y-2.5 text-xs text-slate-300">
-                <div className="flex items-center gap-2.5">
-                  <ShieldCheck className="w-4 h-4 text-[#60A5FA] shrink-0" />
-                  <span>1 active account + 3 replacements on agency lines</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Clock className="w-4 h-4 text-[#26A17B] shrink-0" />
-                  <span>10–30 min standard fulfillment · 24/7 desk</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Lock className="w-4 h-4 text-[#FF7A45] shrink-0" />
-                  <span>Role-secured dashboard &amp; live audit history</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Services Column */}
-            <div className="lg:col-span-3">
-              <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-white mb-4">
-                Services
-              </h3>
-              <ul className="space-y-2.5">
-                {CATALOG_PACKAGES.map((pkg) => (
-                  <li key={pkg.id}>
-                    <button
-                      onClick={() => onSelectPackage(pkg)}
-                      className="text-left text-xs sm:text-sm text-slate-400 hover:text-white transition-colors cursor-pointer"
-                    >
-                      {pkg.title}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Marketplace Column */}
-            <div className="lg:col-span-2">
-              <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-white mb-4">
-                Platform
-              </h3>
-              <ul className="space-y-2.5 text-xs sm:text-sm text-slate-400">
-                <li>
-                  <a href="#accounts" className="hover:text-white transition-colors inline-block">
-                    Buy Accounts
-                  </a>
-                </li>
-                <li>
-                  <a href="#why" className="hover:text-white transition-colors inline-block">
-                    Why BYOX
-                  </a>
-                </li>
-                <li>
-                  <a href="#support" className="hover:text-white transition-colors inline-block">
-                    FAQ &amp; Help
-                  </a>
-                </li>
-                <li>
-                  <a href="#support" className="hover:text-white transition-colors inline-block">
-                    Bulk Inquiries
-                  </a>
-                </li>
-                <li>
-                  <button
-                    onClick={() => (userProfile ? onGoToDashboard() : onOpenAuth('login'))}
-                    className="hover:text-white transition-colors cursor-pointer text-left"
-                  >
-                    {userProfile ? 'Client Dashboard' : 'Member Sign In'}
-                  </button>
-                </li>
-              </ul>
-            </div>
-
-            {/* Agency Policies & Desk Column */}
-            <div className="col-span-2 lg:col-span-3">
-              <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-white mb-4">
-                Policies &amp; Desk
-              </h3>
-              <ul className="space-y-2.5 text-xs sm:text-sm text-slate-400">
-                <li>
-                  <button
-                    onClick={() => setActivePolicy('replacement')}
-                    className="hover:text-white transition-colors cursor-pointer text-left"
-                  >
-                    Replacement Policy (1 + 3)
-                  </button>
-                </li>
-                <li>
-                  <button
-                    onClick={() => setActivePolicy('refund')}
-                    className="hover:text-white transition-colors cursor-pointer text-left"
-                  >
-                    USDT Deposit &amp; Refund Policy
-                  </button>
-                </li>
-                <li>
-                  <button
-                    onClick={() => setActivePolicy('terms')}
-                    className="hover:text-white transition-colors cursor-pointer text-left"
-                  >
-                    Terms of Service
-                  </button>
-                </li>
-                <li>
-                  <button
-                    onClick={() => setActivePolicy('privacy')}
-                    className="hover:text-white transition-colors cursor-pointer text-left"
-                  >
-                    Privacy Policy
-                  </button>
-                </li>
-              </ul>
-
-              <div className="mt-6 pt-5 border-t border-white/10">
-                <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 mb-2">
-                  Gateway Terms
-                </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium text-slate-300 tabular-nums">
-                  <span>Fee: {USDT_FEE_PERCENT}%</span>
-                  <span className="text-white/20">•</span>
-                  <span>Min: ${USDT_MIN_DEPOSIT_USD}</span>
-                  <span className="text-white/20">•</span>
-                  <span className="text-[#26A17B]">USDT Only</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Subtle Brand Watermark & Legal Bottom Bar */}
-          <div className="border-t border-white/10 pt-8 pb-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <div className="text-center sm:text-left">
-              © {new Date().getFullYear()} <span className="text-slate-300 font-semibold">BYOX</span> — Be Your Own Brand. All rights reserved.
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-              <span className="text-slate-400">USDT TRC20 &amp; BEP20 Settlement</span>
-              <span className="hidden sm:inline text-white/15">|</span>
-              <button
-                type="button"
-                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors font-semibold cursor-pointer"
-              >
-                Back to top
-                <ArrowUp className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Oversized Architectural Watermark */}
+      {/* Short Sculpted Floating Obsidian Footer */}
+      <footer className="bg-white px-3 sm:px-6 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6">
+        <div className="relative max-w-[1340px] mx-auto rounded-[28px] sm:rounded-[34px] bg-[#070B14] text-white overflow-hidden border border-slate-900/80 shadow-[0_32px_80px_-28px_rgba(7,11,20,0.48)]">
+          {/* Specular Top Royal-Blue Highlight Edge */}
           <div
             aria-hidden="true"
-            className="select-none pointer-events-none overflow-hidden -mb-2 sm:-mb-7 lg:-mb-10 pt-2 pb-[env(safe-area-inset-bottom)] text-center"
-          >
-            <div
-              className="font-display font-extrabold tracking-[0.14em] leading-[0.82] text-transparent bg-clip-text bg-gradient-to-b from-white/[0.08] to-white/[0.01]"
-              style={{ fontSize: 'clamp(3.4rem, 16vw, 13.5rem)' }}
-            >
-              BYOX
+            className="pointer-events-none absolute top-0 inset-x-10 sm:inset-x-24 h-px bg-gradient-to-r from-transparent via-[#3B82F6]/80 to-transparent"
+          />
+
+          {/* Soft Depth Glows & Subtle Grid */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -left-16 w-[360px] h-[240px] rounded-full bg-[#0052FF]/26 blur-[95px]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 -right-12 w-[300px] h-[220px] rounded-full bg-[#26A17B]/16 blur-[90px]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-[0.04]"
+            style={{
+              backgroundImage:
+                'linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)',
+              backgroundSize: '42px 42px',
+            }}
+          />
+
+          <div className="relative z-10 px-6 sm:px-10 lg:px-12">
+            {/* Compact Main Row: Brand + Action */}
+            <div className="py-8 sm:py-10 flex flex-col lg:flex-row lg:items-center justify-between gap-7">
+              <div className="flex flex-col items-center lg:items-start text-center lg:text-left gap-3">
+                <a
+                  href="#home"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="inline-flex items-center"
+                  aria-label="BYOX Home"
+                >
+                  <ByoxLogo dark showSubtext />
+                </a>
+                <p className="text-xs sm:text-[13.5px] text-slate-300/80 max-w-[430px] leading-relaxed">
+                  Verified Meta agency ad accounts with 1 + 3 replacements, FB assets &amp; BMs — settled exclusively via{' '}
+                  <span className="text-[#34D399] font-semibold">USDT</span> TRC20 &amp; BEP20 (Fee {USDT_FEE_PERCENT}% · Min ${USDT_MIN_DEPOSIT_USD}).
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-end gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => (userProfile ? onGoToDashboard() : onOpenAuth('signup'))}
+                  className="byox-btn-shine inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-[#0052FF] to-[#1B6BFF] hover:from-[#1460FF] hover:to-[#2B78FF] text-white text-sm font-semibold shadow-[0_14px_34px_-10px_rgba(0,82,255,0.68)] transition-all cursor-pointer whitespace-nowrap"
+                >
+                  {userProfile ? 'Open Dashboard' : 'Get Started Free'}
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <a
+                  href="#accounts"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/12 text-slate-100 text-sm font-medium backdrop-blur-md transition-colors whitespace-nowrap"
+                >
+                  Browse Packages
+                </a>
+              </div>
             </div>
+          </div>
+
+          {/* Sleek Translucent Bottom Navigation & Legal Strip */}
+          <div className="relative z-10 border-t border-white/[0.08] bg-white/[0.025] px-6 sm:px-10 lg:px-12 py-4 flex flex-col md:flex-row items-center justify-between gap-3.5 text-xs">
+            <div className="text-slate-400 text-center md:text-left shrink-0">
+              © {new Date().getFullYear()}{' '}
+              <span className="text-white font-semibold">BYOX</span> · Be Your Own Brand
+            </div>
+
+            <nav
+              aria-label="Footer navigation"
+              className="flex flex-wrap items-center justify-center gap-x-4 sm:gap-x-5 gap-y-1.5 font-medium text-slate-300/80"
+            >
+              <a href="#accounts" className="hover:text-white transition-colors">
+                Services
+              </a>
+              <a href="#why" className="hover:text-white transition-colors">
+                Why BYOX
+              </a>
+              <a href="#support" className="hover:text-white transition-colors">
+                FAQ
+              </a>
+              <button
+                type="button"
+                onClick={() => setActivePolicy('replacement')}
+                className="hover:text-white transition-colors cursor-pointer"
+              >
+                Replacement
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePolicy('refund')}
+                className="hover:text-white transition-colors cursor-pointer"
+              >
+                Refunds
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePolicy('terms')}
+                className="hover:text-white transition-colors cursor-pointer"
+              >
+                Terms
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePolicy('privacy')}
+                className="hover:text-white transition-colors cursor-pointer"
+              >
+                Privacy
+              </button>
+            </nav>
+
+            <button
+              type="button"
+              aria-label="Back to top"
+              title="Back to top"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="w-8 h-8 rounded-full bg-white/[0.07] hover:bg-[#0052FF] border border-white/12 text-slate-200 hover:text-white flex items-center justify-center transition-all cursor-pointer shrink-0"
+            >
+              <ArrowUp className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
       </footer>
