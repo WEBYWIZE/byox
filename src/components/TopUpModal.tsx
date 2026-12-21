@@ -6,13 +6,11 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  CheckCircle2,
   Clock,
   Copy,
   ExternalLink,
   Loader2,
-  ShieldCheck,
-  Wallet,
+  Lock,
   X,
 } from 'lucide-react';
 import {
@@ -35,6 +33,69 @@ interface TopUpModalProps {
 const PRESETS_USD = [100, 250, 500, 1000];
 const SESSION_SECONDS = 30 * 60;
 
+const STEPS = [
+  { id: 'amount', number: 1, label: 'Amount' },
+  { id: 'pay', number: 2, label: 'Transfer' },
+  { id: 'receipt', number: 3, label: 'Submitted' },
+] as const;
+
+function TetherMark({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      className={className}
+      aria-hidden="true"
+    >
+      <path
+        d="M5.75 6.5h12.5v2.35h-4.95v1.62c2.92.15 5.12.78 5.12 1.54 0 .77-2.2 1.4-5.12 1.55v4.94h-2.6v-4.94c-2.92-.15-5.12-.78-5.12-1.55 0-.76 2.2-1.39 5.12-1.54V8.85H5.75V6.5Zm6.25 6.23c2.42 0 4.38-.36 4.38-.8 0-.44-1.96-.8-4.38-.8-2.42 0-4.38.36-4.38.8 0 .44 1.96.8 4.38.8Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+function NetworkGlyph({ network }: { network: UsdtNetwork }) {
+  if (network === 'TRC20') {
+    return (
+      <div className="w-7 h-7 rounded-lg bg-[#EF0027]/[0.08] dark:bg-[#EF0027]/15 text-[#D90024] dark:text-[#FF5A6E] flex items-center justify-center shrink-0">
+        <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden="true">
+          <path
+            d="M4.5 5.2L19.6 8.1l-7.2 11.4L4.5 5.2Z"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M4.5 5.2l8.4 6.2 6.7-3.3M12.9 11.4l-.5 8.1"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
+    );
+  }
+  return (
+    <div className="w-7 h-7 rounded-lg bg-[#F0B90B]/[0.14] dark:bg-[#F0B90B]/20 text-[#A87900] dark:text-[#F5C842] flex items-center justify-center shrink-0">
+      <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden="true">
+        <path
+          d="M12 4.5l3.6 3.6-1.9 1.9L12 8.3 10.3 10 8.4 8.1 12 4.5ZM12 19.5l-3.6-3.6 1.9-1.9L12 15.7l1.7-1.7 1.9 1.9L12 19.5ZM6.5 10l1.9 1.9-1.9 1.9-1.9-1.9L6.5 10ZM17.5 10l1.9 1.9-1.9 1.9-1.9-1.9 1.9-1.9ZM12 10.2l1.8 1.8-1.8 1.8-1.8-1.8 1.8-1.8Z"
+          fill="currentColor"
+        />
+      </svg>
+    </div>
+  );
+}
+
+function formatPlainAmount(value: number): string {
+  const safe = Number.isFinite(value) && value >= 0 ? value : 0;
+  return new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(safe);
+}
+
 export const TopUpModal: React.FC<TopUpModalProps> = ({
   open,
   suggestedAmountUsd,
@@ -44,7 +105,9 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
 }) => {
   const [step, setStep] = useState<'amount' | 'pay' | 'receipt'>('amount');
   const [network, setNetwork] = useState<UsdtNetwork>('TRC20');
-  const [amountUsd, setAmountUsd] = useState<number>(Math.max(USDT_MIN_DEPOSIT_USD, suggestedAmountUsd || 250));
+  const [amountUsd, setAmountUsd] = useState<number>(
+    Math.max(USDT_MIN_DEPOSIT_USD, suggestedAmountUsd || 250)
+  );
   const [txHash, setTxHash] = useState('');
   const [copiedAddr, setCopiedAddr] = useState(false);
   const [copiedRef, setCopiedRef] = useState(false);
@@ -66,6 +129,8 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
       setError('');
       setTxHash('');
       setReceipt(null);
+      setCopiedAddr(false);
+      setCopiedRef(false);
       setSecondsLeft(SESSION_SECONDS);
       setAmountUsd(Math.max(USDT_MIN_DEPOSIT_USD, suggestedAmountUsd || 250));
     }
@@ -80,12 +145,14 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
   }, [open, step]);
 
   const activeNet = USDT_NETWORKS[network];
-  const feeUsd = Number(((amountUsd * USDT_FEE_PERCENT) / 100).toFixed(2));
-  const netUsd = Number(Math.max(0, amountUsd - feeUsd).toFixed(2));
+  const safeAmount = Number.isFinite(amountUsd) && amountUsd > 0 ? amountUsd : 0;
+  const feeUsd = Number(((safeAmount * USDT_FEE_PERCENT) / 100).toFixed(2));
+  const netUsd = Number(Math.max(0, safeAmount - feeUsd).toFixed(2));
 
   const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
   const secs = String(secondsLeft % 60).padStart(2, '0');
   const timerPct = Math.round((secondsLeft / SESSION_SECONDS) * 100);
+  const currentStepIdx = STEPS.findIndex((s) => s.id === step);
 
   const handleCopyAddress = () => {
     navigator.clipboard?.writeText(activeNet.address).catch(() => {});
@@ -121,7 +188,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
     try {
       const res = await submitUsdtDeposit({
         profile,
-        amountUsd,
+        amountUsd: safeAmount,
         network,
         feePercent: USDT_FEE_PERCENT,
         txHash: clean,
@@ -130,7 +197,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
         referenceId: res.referenceId,
         txHash: clean,
         network,
-        sentUsd: amountUsd,
+        sentUsd: safeAmount,
         feeUsd: res.feeUsd,
         netUsd: res.netUsd,
       });
@@ -148,75 +215,109 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto font-sans antialiased"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="byox-usdt-gateway-title"
+        >
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#070B14]/75 backdrop-blur-md"
+            className="fixed inset-0 bg-[#060912]/65 backdrop-blur-sm"
           />
 
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 28 }}
+            initial={{ opacity: 0, scale: 0.97, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 20 }}
-            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full max-w-[540px] max-h-[94dvh] overflow-y-auto bg-white dark:bg-[#0B101B] border border-slate-200 dark:border-slate-800 rounded-t-[24px] sm:rounded-[28px] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.6)] pb-[env(safe-area-inset-bottom)]"
+            exit={{ opacity: 0, scale: 0.98, y: 14 }}
+            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            className="relative z-10 w-full max-w-[492px] max-h-[94dvh] overflow-y-auto bg-white dark:bg-[#0D111A] border border-slate-200/90 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl shadow-[0_32px_80px_-24px_rgba(7,11,20,0.45)] pb-[env(safe-area-inset-bottom)]"
           >
-            {/* Top Payment Gateway Header */}
-            <div className="sticky top-0 z-20 bg-white/95 dark:bg-[#0B101B]/95 backdrop-blur-md px-5 sm:px-7 py-4 sm:py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#26A17B] text-white font-display font-extrabold text-lg flex items-center justify-center shadow-sm">
-                  ₮
-                </div>
-                <div>
-                  <h2 className="font-display font-extrabold text-lg text-[#070B14] dark:text-white leading-tight">
-                    BYOX USDT Gateway
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    USDT TRC20 &amp; BEP20 only · Wallet {formatUsd(profile.walletUsd)}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close payment gateway"
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Step Progress Indicator */}
-            <div className="px-6 sm:px-7 pt-4 flex items-center gap-2 text-[11px] font-semibold">
-              {[
-                { id: 'amount', label: '01 Amount & Network' },
-                { id: 'pay', label: '02 Send & TxID' },
-                { id: 'receipt', label: '03 Submitted' },
-              ].map((s, idx) => {
-                const order = ['amount', 'pay', 'receipt'];
-                const currentIdx = order.indexOf(step);
-                const done = idx <= currentIdx;
-                return (
-                  <React.Fragment key={s.id}>
-                    <span
-                      className={
-                        done ? 'text-[#0052FF] dark:text-blue-400' : 'text-slate-400'
-                      }
+            {/* Header */}
+            <div className="sticky top-0 z-20 bg-white/95 dark:bg-[#0D111A]/95 backdrop-blur-md px-6 pt-5 pb-4 border-b border-slate-100 dark:border-slate-800/90">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#1F9D77] text-white flex items-center justify-center shrink-0">
+                    <TetherMark className="w-6 h-6" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2
+                      id="byox-usdt-gateway-title"
+                      className="font-sans text-[17px] font-semibold tracking-[-0.02em] text-[#0A0F1C] dark:text-white leading-snug truncate"
                     >
-                      {s.label}
-                    </span>
-                    {idx < 2 && <span className="flex-1 h-px bg-slate-200 dark:bg-slate-800" />}
-                  </React.Fragment>
-                );
-              })}
+                      BYOX USDT Gateway
+                    </h2>
+                    <p className="text-[12.5px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5 truncate">
+                      Balance <span className="font-medium text-slate-700 dark:text-slate-200">{formatUsd(profile.walletUsd)}</span>
+                      <span className="mx-1.5 text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                      TRC20 &amp; BEP20
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close payment gateway"
+                  className="w-9 h-9 -mr-1.5 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0052FF]/40"
+                >
+                  <X className="w-[18px] h-[18px]" />
+                </button>
+              </div>
+
+              {/* Clean Checkout Stepper */}
+              <div className="mt-5 flex items-center gap-2">
+                {STEPS.map((s, idx) => {
+                  const isCompleted = idx < currentStepIdx;
+                  const isActive = idx === currentStepIdx;
+                  return (
+                    <React.Fragment key={s.id}>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span
+                          className={`w-5 h-5 rounded-full text-[11px] font-semibold flex items-center justify-center tabular-nums transition-colors ${
+                            isCompleted
+                              ? 'bg-[#0A0F1C] text-white dark:bg-white dark:text-[#0A0F1C]'
+                              : isActive
+                                ? 'bg-[#0052FF] text-white'
+                                : 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500'
+                          }`}
+                        >
+                          {isCompleted ? <Check className="w-3 h-3 stroke-[2.5]" /> : s.number}
+                        </span>
+                        <span
+                          className={`text-[12.5px] font-medium whitespace-nowrap transition-colors ${
+                            isActive
+                              ? 'text-[#0A0F1C] dark:text-white'
+                              : isCompleted
+                                ? 'text-slate-600 dark:text-slate-300'
+                                : 'text-slate-400 dark:text-slate-500'
+                          }`}
+                        >
+                          {s.label}
+                        </span>
+                      </div>
+                      {idx < STEPS.length - 1 && (
+                        <span
+                          className={`flex-1 h-px transition-colors ${
+                            idx < currentStepIdx
+                              ? 'bg-[#0A0F1C]/25 dark:bg-white/25'
+                              : 'bg-slate-200 dark:bg-slate-800'
+                          }`}
+                        />
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="p-6 sm:p-7">
+            {/* Body */}
+            <div className="p-6">
               {error && (
-                <div className="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
+                <div className="mb-5 px-3.5 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200/80 dark:border-red-900/70 text-[12.5px] text-red-700 dark:text-red-300 flex items-start gap-2.5">
                   <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
                   <span>{error}</span>
                 </div>
@@ -227,44 +328,62 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                 {step === 'amount' && (
                   <motion.div
                     key="step-amount"
-                    initial={{ opacity: 0, x: -12 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: 12 }}
-                    transition={{ duration: 0.2 }}
-                    className="space-y-5"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                    className="space-y-6"
                   >
+                    {/* Network Selector */}
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
-                        Select USDT Network
-                      </label>
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="flex items-center justify-between mb-2.5">
+                        <label className="text-[13px] font-medium text-slate-700 dark:text-slate-200">
+                          Network
+                        </label>
+                        <span className="text-[12px] text-slate-400 dark:text-slate-500">
+                          USDT stablecoin
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2.5">
                         {(['TRC20', 'BEP20'] as const).map((netKey) => {
                           const net = USDT_NETWORKS[netKey];
                           const active = network === netKey;
+                          const shortChain = netKey === 'TRC20' ? 'Tron network' : 'BNB Smart Chain';
+                          const feeText = netKey === 'TRC20' ? '~$1 gas fee' : '~$0.20 gas fee';
                           return (
                             <button
                               key={netKey}
                               type="button"
                               onClick={() => setNetwork(netKey)}
-                              className={`relative p-4 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                              aria-pressed={active}
+                              className={`group p-3.5 rounded-xl border text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0052FF]/40 ${
                                 active
-                                  ? 'border-[#0052FF] bg-[#EEF4FF] dark:bg-[#0052FF]/15 shadow-sm'
-                                  : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
+                                  ? 'border-[#0052FF] bg-[#0052FF]/[0.035] dark:bg-[#0052FF]/12 ring-1 ring-[#0052FF]/20'
+                                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 hover:border-slate-300 dark:hover:border-slate-700'
                               }`}
                             >
-                              <div className="flex items-center justify-between mb-1">
-                                <span className="font-display font-extrabold text-sm text-[#070B14] dark:text-white">
-                                  USDT · {net.shortLabel}
+                              <div className="flex items-center justify-between gap-2 mb-2.5">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <NetworkGlyph network={netKey} />
+                                  <span className="text-[14px] font-semibold tracking-[-0.01em] text-[#0A0F1C] dark:text-white whitespace-nowrap">
+                                    {net.shortLabel}
+                                  </span>
+                                </div>
+                                <span
+                                  className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                                    active
+                                      ? 'border-[#0052FF] bg-[#0052FF]'
+                                      : 'border-slate-300 dark:border-slate-600'
+                                  }`}
+                                >
+                                  {active && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                                 </span>
-                                {active && (
-                                  <CheckCircle2 className="w-4 h-4 text-[#0052FF]" />
-                                )}
                               </div>
-                              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                                {net.name}
+                              <div className="text-[12.5px] font-medium text-slate-600 dark:text-slate-300 leading-tight">
+                                {shortChain}
                               </div>
-                              <div className="text-[10px] text-slate-400 mt-1">
-                                {net.networkFeeNote}
+                              <div className="text-[11.5px] text-slate-400 dark:text-slate-500 mt-1 tabular-nums">
+                                {feeText}
                               </div>
                             </button>
                           );
@@ -272,77 +391,105 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                       </div>
                     </div>
 
+                    {/* Deposit Amount */}
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
-                        Deposit Amount (USD / USDT)
-                      </label>
-                      <div className="relative">
-                        <span className="font-mono font-bold text-slate-400 text-xl absolute left-4 top-1/2 -translate-y-1/2">
+                      <div className="flex items-center justify-between mb-2.5">
+                        <label
+                          htmlFor="byox-deposit-amount"
+                          className="text-[13px] font-medium text-slate-700 dark:text-slate-200"
+                        >
+                          Deposit amount
+                        </label>
+                        <span className="text-[12px] text-slate-400 dark:text-slate-500 tabular-nums">
+                          Minimum ${USDT_MIN_DEPOSIT_USD}
+                        </span>
+                      </div>
+
+                      <div className="relative flex items-center rounded-xl border border-slate-200 dark:border-slate-700/90 bg-white dark:bg-slate-900/60 focus-within:border-[#0052FF] focus-within:ring-4 focus-within:ring-[#0052FF]/10 transition-all">
+                        <span className="pl-4 text-[22px] font-medium text-slate-400 dark:text-slate-500 select-none">
                           $
                         </span>
                         <input
+                          id="byox-deposit-amount"
                           type="number"
+                          inputMode="decimal"
                           min={USDT_MIN_DEPOSIT_USD}
                           max={50000}
                           step={10}
-                          value={amountUsd}
-                          onChange={(e) => setAmountUsd(Number(e.target.value))}
-                          className="w-full pl-9 pr-16 py-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 font-mono text-2xl font-bold text-[#070B14] dark:text-white focus:bg-white focus:outline-none focus:border-[#0052FF] tabular-nums"
+                          value={Number.isFinite(amountUsd) && amountUsd !== 0 ? amountUsd : ''}
+                          onChange={(e) => setAmountUsd(e.target.value === '' ? 0 : Number(e.target.value))}
+                          placeholder="100"
+                          className="w-full px-2.5 py-3.5 bg-transparent font-sans text-[28px] font-semibold tracking-[-0.03em] text-[#0A0F1C] dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-600 focus:outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                         />
-                        <span className="font-mono text-xs font-bold text-slate-400 absolute right-4 top-1/2 -translate-y-1/2">
+                        <span className="pr-4 text-[12.5px] font-medium text-slate-500 dark:text-slate-400 tracking-[0.02em] select-none whitespace-nowrap">
                           USDT
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-4 gap-2 mt-3">
-                        {PRESETS_USD.map((preset) => (
-                          <button
-                            key={preset}
-                            type="button"
-                            onClick={() => setAmountUsd(preset)}
-                            className={`py-2 rounded-xl text-xs font-mono font-bold border transition-all cursor-pointer tabular-nums ${
-                              amountUsd === preset
-                                ? 'bg-[#070B14] text-white border-[#070B14] dark:bg-[#0052FF] dark:border-[#0052FF]'
-                                : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-400'
-                            }`}
-                          >
-                            ${preset}
-                          </button>
-                        ))}
+                      <div className="grid grid-cols-4 gap-2 mt-2.5">
+                        {PRESETS_USD.map((preset) => {
+                          const selected = amountUsd === preset;
+                          return (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => setAmountUsd(preset)}
+                              className={`h-9 rounded-lg text-[13px] font-medium border transition-colors cursor-pointer tabular-nums whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0052FF]/40 ${
+                                selected
+                                  ? 'bg-[#0A0F1C] text-white border-[#0A0F1C] dark:bg-white dark:text-[#0A0F1C] dark:border-white'
+                                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                              }`}
+                            >
+                              ${preset.toLocaleString('en-US')}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
 
-                    <div className="rounded-2xl bg-[#F4F7FC] dark:bg-slate-800/70 p-4 space-y-2 text-sm">
-                      <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                        <span>You send ({network})</span>
-                        <span className="font-mono font-semibold tabular-nums">
-                          {amountUsd.toFixed(2)} USDT
+                    {/* Clean Breakdown Summary */}
+                    <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 px-4 py-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between text-[13px]">
+                        <span className="text-slate-500 dark:text-slate-400">
+                          You send ({network})
+                        </span>
+                        <span className="font-medium text-[#0A0F1C] dark:text-slate-100 tabular-nums">
+                          {formatPlainAmount(safeAmount)} USDT
                         </span>
                       </div>
-                      <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                        <span>Gateway fee ({USDT_FEE_PERCENT}%)</span>
-                        <span className="font-mono tabular-nums">-{feeUsd.toFixed(2)} USDT</span>
+                      <div className="flex items-center justify-between text-[13px]">
+                        <span className="text-slate-500 dark:text-slate-400">
+                          Processing fee ({USDT_FEE_PERCENT}%)
+                        </span>
+                        <span className="font-medium text-slate-600 dark:text-slate-300 tabular-nums">
+                          −{formatPlainAmount(feeUsd)} USDT
+                        </span>
                       </div>
-                      <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700 flex justify-between font-bold text-[#070B14] dark:text-white">
-                        <span>Wallet credit</span>
-                        <span className="font-mono tabular-nums text-[#0052FF] dark:text-blue-400">
+                      <div className="pt-2.5 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+                        <span className="text-[13.5px] font-semibold text-[#0A0F1C] dark:text-white">
+                          Wallet credit
+                        </span>
+                        <span className="text-[17px] font-semibold tracking-[-0.02em] text-[#0052FF] dark:text-blue-400 tabular-nums">
                           {formatUsd(netUsd)}
                         </span>
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={handleProceedToPay}
-                      className="byox-btn-shine w-full py-3.5 rounded-2xl bg-[#0052FF] hover:bg-[#003ECC] text-white text-sm font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      Continue to {network} Payment Address
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
+                    {/* CTA */}
+                    <div className="space-y-3 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={handleProceedToPay}
+                        className="w-full h-12 rounded-xl bg-[#0052FF] hover:bg-[#0045D8] active:scale-[0.995] text-white text-[14.5px] font-semibold tracking-[-0.01em] transition-all flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0052FF]/25"
+                      >
+                        Continue to {network} Payment
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
 
-                    <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      Only USDT on TRC20 &amp; BEP20 is accepted · Min ${USDT_MIN_DEPOSIT_USD}
+                      <div className="flex items-center justify-center gap-1.5 text-[12px] text-slate-400 dark:text-slate-500">
+                        <Lock className="w-3.5 h-3.5 shrink-0" />
+                        <span>Verified manually after transfer · Typical review 5–15 min</span>
+                      </div>
                     </div>
                   </motion.div>
                 )}
@@ -352,236 +499,252 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                   <motion.form
                     key="step-pay"
                     onSubmit={handleSubmitTx}
-                    initial={{ opacity: 0, x: 16 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -16 }}
-                    transition={{ duration: 0.22 }}
-                    className="space-y-4"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                    className="space-y-5"
                   >
-                    {/* Countdown Session Bar */}
-                    <div className="rounded-xl bg-[#070B14] text-white px-4 py-3 space-y-2">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="flex items-center gap-1.5 text-slate-300">
-                          <Clock className="w-3.5 h-3.5 text-[#FF7A45]" />
-                          Send exactly{' '}
-                          <span className="font-mono font-bold text-white">
-                            {amountUsd.toFixed(2)} USDT
-                          </span>{' '}
-                          ({network})
-                        </span>
-                        <span className="font-mono font-bold text-[#FF7A45] tabular-nums">
-                          {mins}:{secs}
-                        </span>
+                    {/* Exact Amount & Timer Bar */}
+                    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#0A0F1C] dark:bg-slate-900 text-white overflow-hidden">
+                      <div className="px-4 py-3 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="text-[11.5px] text-slate-400">
+                            Send exact amount
+                          </div>
+                          <div className="text-[17px] font-semibold tracking-[-0.02em] tabular-nums leading-tight mt-0.5">
+                            {formatPlainAmount(safeAmount)}{' '}
+                            <span className="text-[13px] font-medium text-slate-300">
+                              USDT · {network}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-[13px] font-medium text-slate-200 tabular-nums bg-white/10 px-2.5 py-1 rounded-lg shrink-0">
+                          <Clock className="w-3.5 h-3.5 text-slate-300" />
+                          <span>
+                            {mins}:{secs}
+                          </span>
+                        </div>
                       </div>
-                      <div className="h-1 rounded-full bg-white/15 overflow-hidden">
+                      <div className="h-[2px] bg-white/10">
                         <div
-                          className="h-full bg-gradient-to-r from-[#0052FF] to-[#FF7A45] transition-all duration-1000"
+                          className="h-full bg-[#3B82F6] transition-all duration-1000"
                           style={{ width: `${timerPct}%` }}
                         />
                       </div>
                     </div>
 
-                    {/* Scannable QR + Exact Wallet Address */}
-                    <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFF] dark:bg-slate-800/50 p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4 sm:gap-5">
-                      <div className="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 shrink-0">
+                    {/* QR & Wallet Address */}
+                    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 p-4 flex flex-col sm:flex-row items-center gap-4">
+                      <div className="bg-white p-2.5 rounded-xl border border-slate-200/80 shrink-0">
                         <QRCodeSVG
                           value={activeNet.address}
-                          size={140}
+                          size={132}
                           level="H"
                           includeMargin={false}
                         />
                       </div>
 
-                      <div className="min-w-0 flex-1 space-y-2.5 w-full">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-[#0052FF] dark:text-blue-400">
-                            {activeNet.name} Address
-                          </span>
+                      <div className="min-w-0 flex-1 w-full space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <NetworkGlyph network={network} />
+                            <span className="text-[13px] font-semibold text-[#0A0F1C] dark:text-white truncate">
+                              {activeNet.name}
+                            </span>
+                          </div>
                           <button
                             type="button"
                             onClick={() => setNetwork(network === 'TRC20' ? 'BEP20' : 'TRC20')}
-                            className="text-[11px] font-semibold text-slate-500 hover:text-[#0052FF] cursor-pointer"
+                            className="text-[12px] font-medium text-[#0052FF] dark:text-blue-400 hover:underline whitespace-nowrap cursor-pointer shrink-0"
                           >
                             Switch to {network === 'TRC20' ? 'BEP20' : 'TRC20'}
                           </button>
                         </div>
 
-                        <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-[11px] break-all text-[#070B14] dark:text-white leading-relaxed select-all">
+                        <div className="p-2.5 rounded-lg bg-white dark:bg-[#0D111A] border border-slate-200 dark:border-slate-700/80 font-mono text-[11.5px] break-all text-[#0A0F1C] dark:text-slate-100 leading-relaxed select-all">
                           {activeNet.address}
                         </div>
 
                         <button
                           type="button"
                           onClick={handleCopyAddress}
-                          className={`w-full py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                          className={`w-full h-9 rounded-lg text-[12.5px] font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0052FF]/40 ${
                             copiedAddr
                               ? 'bg-emerald-600 text-white'
-                              : 'bg-[#070B14] dark:bg-[#0052FF] text-white hover:bg-[#0052FF]'
+                              : 'bg-[#0A0F1C] hover:bg-slate-800 dark:bg-white dark:text-[#0A0F1C] dark:hover:bg-slate-100 text-white'
                           }`}
                         >
                           {copiedAddr ? (
                             <>
                               <Check className="w-3.5 h-3.5" />
-                              Address Copied!
+                              Address copied
                             </>
                           ) : (
                             <>
                               <Copy className="w-3.5 h-3.5" />
-                              Copy {network} Address
+                              Copy {network} address
                             </>
                           )}
                         </button>
                       </div>
                     </div>
 
-                    {/* Warning note */}
-                    <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900 px-3.5 py-2.5 flex items-start gap-2 text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed">
-                      <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                    {/* Network Notice */}
+                    <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/60 px-3.5 py-2.5 flex items-start gap-2.5 text-[12px] text-amber-900 dark:text-amber-200 leading-relaxed">
+                      <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
                       <span>
-                        Send only <strong>USDT on {activeNet.name}</strong>. Sending other tokens or choosing the wrong network may result in permanent loss.
+                        Send only <strong className="font-semibold">USDT on {activeNet.name}</strong>. Transfers on other networks cannot be recovered.
                       </span>
                     </div>
 
-                    {/* TxID / Hash Input */}
+                    {/* TxID Input */}
                     <div>
-                      <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1.5">
+                      <label
+                        htmlFor="byox-tx-hash"
+                        className="block text-[13px] font-medium text-slate-700 dark:text-slate-200 mb-1.5"
+                      >
                         Transaction ID / Hash (TxID)
                       </label>
                       <input
+                        id="byox-tx-hash"
                         type="text"
                         required
                         value={txHash}
                         onChange={(e) => setTxHash(e.target.value)}
                         placeholder={
                           network === 'TRC20'
-                            ? 'Paste Tron TxID (64 characters)...'
-                            : 'Paste BSC TxHash (starts with 0x...)'
+                            ? 'Paste 64-character Tron TxID'
+                            : 'Paste BSC TxHash (0x...)'
                         }
-                        className="w-full px-3.5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-xs text-[#070B14] dark:text-white focus:outline-none focus:border-[#0052FF] focus:ring-2 focus:ring-[#0052FF]/15"
+                        className="w-full h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700/90 bg-white dark:bg-slate-900/60 font-mono text-[12.5px] text-[#0A0F1C] dark:text-white placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:border-[#0052FF] focus:ring-4 focus:ring-[#0052FF]/10 transition-all"
                       />
-                      <p className="text-[11px] text-slate-400 mt-1">
+                      <p className="text-[12px] text-slate-400 dark:text-slate-500 mt-1.5">
                         Copy the transaction hash from Binance, Trust Wallet, OKX, or Bybit after sending.
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-3 pt-1">
+                    {/* Actions */}
+                    <div className="flex items-center gap-2.5 pt-0.5">
                       <button
                         type="button"
                         onClick={() => setStep('amount')}
-                        className="px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                        className="h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-[13.5px] font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
                       >
-                        <ArrowLeft className="w-3.5 h-3.5" />
+                        <ArrowLeft className="w-4 h-4" />
                         Back
                       </button>
                       <button
                         type="submit"
                         disabled={submitting}
-                        className="byox-btn-shine flex-1 py-3 rounded-xl bg-[#0052FF] hover:bg-[#003ECC] text-white text-sm font-bold transition-colors flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                        className="flex-1 h-11 rounded-xl bg-[#0052FF] hover:bg-[#0045D8] text-white text-[14px] font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0052FF]/25"
                       >
                         {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                        I Have Paid · Verify TxID
+                        {submitting ? 'Submitting...' : 'Submit for Verification'}
                       </button>
                     </div>
                   </motion.form>
                 )}
 
-                {/* === STEP 3: ANIMATED RECEIPT === */}
+                {/* === STEP 3: RECEIPT === */}
                 {step === 'receipt' && receipt && (
                   <motion.div
                     key="step-receipt"
-                    initial={{ opacity: 0, scale: 0.94 }}
+                    initial={{ opacity: 0, scale: 0.97 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                    className="space-y-5 text-center"
+                    transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                    className="space-y-5"
                   >
-                    <motion.div
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{ type: 'spring', stiffness: 360, damping: 20, delay: 0.1 }}
-                      className="w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center mx-auto shadow-[0_16px_40px_-10px_rgba(16,185,129,0.6)]"
-                    >
-                      <CheckCircle2 className="w-9 h-9" />
-                    </motion.div>
-
-                    <div>
-                      <h3 className="font-display font-extrabold text-2xl text-[#070B14] dark:text-white">
-                        Payment Submitted
+                    <div className="text-center pt-1">
+                      <div className="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+                        <Check className="w-6 h-6 stroke-[2.5]" />
+                      </div>
+                      <h3 className="text-[20px] font-semibold tracking-[-0.025em] text-[#0A0F1C] dark:text-white mt-3.5">
+                        Deposit submitted
                       </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        Your USDT {receipt.network} deposit is queued for verification. Wallet balance updates once confirmed.
+                      <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-1 max-w-[34ch] mx-auto leading-relaxed">
+                        Your {receipt.network} transfer is queued for review. Your wallet credits automatically once approved.
                       </p>
                     </div>
 
-                    {/* Crisp Receipt Card */}
-                    <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFF] dark:bg-slate-800/50 p-5 text-left space-y-3 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-500">Transaction Reference</span>
+                    {/* Receipt Ledger */}
+                    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-4 space-y-2.5 text-[13px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500 dark:text-slate-400">Reference</span>
                         <button
                           type="button"
                           onClick={() => handleCopyRef(receipt.referenceId)}
-                          className="font-mono font-bold text-[#0052FF] inline-flex items-center gap-1.5 cursor-pointer"
+                          className="font-mono font-medium text-[12.5px] text-[#0052FF] dark:text-blue-400 inline-flex items-center gap-1.5 hover:underline cursor-pointer"
                         >
                           {receipt.referenceId}
                           {copiedRef ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                            <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                           ) : (
                             <Copy className="w-3.5 h-3.5" />
                           )}
                         </button>
                       </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-500">Status</span>
-                        <span className="font-semibold text-amber-600 dark:text-amber-400">
-                          Pending Verification
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500 dark:text-slate-400">Status</span>
+                        <span className="font-medium text-amber-700 dark:text-amber-400 inline-flex items-center gap-1">
+                          <Clock className="w-3.5 h-3.5" />
+                          Pending verification
                         </span>
                       </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-500">Network</span>
-                        <span className="font-mono font-bold">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500 dark:text-slate-400">Network</span>
+                        <span className="font-medium text-[#0A0F1C] dark:text-slate-100">
                           USDT ({receipt.network})
                         </span>
                       </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-500">Amount Sent</span>
-                        <span className="font-mono font-bold tabular-nums">
-                          {receipt.sentUsd.toFixed(2)} USDT
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500 dark:text-slate-400">Amount sent</span>
+                        <span className="font-medium text-[#0A0F1C] dark:text-slate-100 tabular-nums">
+                          {formatPlainAmount(receipt.sentUsd)} USDT
                         </span>
                       </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-500">Gateway Fee ({USDT_FEE_PERCENT}%)</span>
-                        <span className="font-mono tabular-nums">-{receipt.feeUsd.toFixed(2)} USDT</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500 dark:text-slate-400">
+                          Processing fee ({USDT_FEE_PERCENT}%)
+                        </span>
+                        <span className="font-medium text-slate-600 dark:text-slate-300 tabular-nums">
+                          −{formatPlainAmount(receipt.feeUsd)} USDT
+                        </span>
                       </div>
-                      <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between text-sm font-bold text-[#070B14] dark:text-white">
-                        <span>Net Credit on Approval</span>
-                        <span className="font-mono text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      <div className="pt-2.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                        <span className="text-[13.5px] font-semibold text-[#0A0F1C] dark:text-white">
+                          Net wallet credit
+                        </span>
+                        <span className="text-[16px] font-semibold tracking-[-0.02em] text-emerald-600 dark:text-emerald-400 tabular-nums">
                           +{formatUsd(receipt.netUsd)}
                         </span>
                       </div>
-                      <div className="pt-2 border-t border-slate-200 dark:border-slate-700">
-                        <div className="text-[10px] text-slate-400 mb-1">Submitted TxID / Hash</div>
-                        <div className="font-mono text-[10px] break-all text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 p-2 rounded-lg border border-slate-200/70 dark:border-slate-700">
+                      <div className="pt-2.5 border-t border-slate-200 dark:border-slate-800">
+                        <div className="text-[11.5px] text-slate-400 dark:text-slate-500 mb-1">
+                          Transaction hash
+                        </div>
+                        <div className="font-mono text-[11px] break-all text-slate-600 dark:text-slate-300 bg-white dark:bg-[#0D111A] px-2.5 py-2 rounded-lg border border-slate-200/80 dark:border-slate-800 leading-relaxed">
                           {receipt.txHash}
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex flex-col sm:flex-row gap-2.5">
+                    <div className="flex flex-col sm:flex-row gap-2.5 pt-0.5">
                       <a
                         href={`${USDT_NETWORKS[receipt.network].explorerBase}${encodeURIComponent(receipt.txHash)}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex-1 py-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:border-[#0052FF] hover:text-[#0052FF]"
+                        className="flex-1 h-11 rounded-xl border border-slate-200 dark:border-slate-700 text-[13.5px] font-medium text-slate-700 dark:text-slate-200 inline-flex items-center justify-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                       >
-                        <ExternalLink className="w-3.5 h-3.5" />
+                        <ExternalLink className="w-4 h-4" />
                         View on {receipt.network === 'TRC20' ? 'TronScan' : 'BscScan'}
                       </a>
                       <button
                         type="button"
                         onClick={onClose}
-                        className="flex-1 py-3 rounded-xl bg-[#070B14] dark:bg-[#0052FF] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="flex-1 h-11 rounded-xl bg-[#0A0F1C] hover:bg-slate-800 dark:bg-white dark:text-[#0A0F1C] dark:hover:bg-slate-100 text-white text-[13.5px] font-semibold inline-flex items-center justify-center transition-colors cursor-pointer"
                       >
-                        <Wallet className="w-3.5 h-3.5" />
-                        Back to Dashboard
+                        Done
                       </button>
                     </div>
                   </motion.div>

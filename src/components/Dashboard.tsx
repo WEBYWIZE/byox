@@ -2954,7 +2954,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                           >
                             <div>
                               <div className="text-xs font-medium text-slate-500">{card.label}</div>
-                              <div className="font-mono font-extrabold text-2xl mt-1 tabular-nums text-[#070B14] dark:text-white">
+                              <div className="font-bold text-[26px] leading-tight tracking-[-0.025em] mt-1 tabular-nums text-[#070B14] dark:text-white">
                                 <AnimatedNumber value={card.value} formatter={card.fmt} />
                               </div>
                               <div className="text-[11px] text-slate-400 mt-1">{card.sub}</div>
@@ -3147,15 +3147,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       ) : (
                         <div className="overflow-x-auto">
                           <table className="w-full text-left text-sm">
-                            <thead className="bg-slate-50/80 dark:bg-slate-800/50 text-xs text-slate-500 border-b border-slate-100 dark:border-slate-800">
+                            <thead className="bg-slate-50/80 dark:bg-slate-800/50 text-[12px] text-slate-500 border-b border-slate-100 dark:border-slate-800">
                               <tr>
-                                <th className="py-3 px-5 font-semibold">Activity</th>
-                                <th className="py-3 px-4 font-semibold">Ref ID</th>
-                                <th className="py-3 px-4 font-semibold">Network / Method</th>
-                                <th className="py-3 px-4 font-semibold">Status</th>
-                                <th className="py-3 px-4 font-semibold">TxID / Address</th>
-                                <th className="py-3 px-4 font-semibold text-right">Amount (USDT)</th>
-                                <th className="py-3 px-5 font-semibold text-right">Time</th>
+                                <th className="py-3 px-4 font-semibold whitespace-nowrap">Activity</th>
+                                <th className="py-3 px-3 font-semibold whitespace-nowrap">Ref ID</th>
+                                <th className="py-3 px-3 font-semibold whitespace-nowrap">Method</th>
+                                <th className="py-3 px-3 font-semibold whitespace-nowrap">Status</th>
+                                <th className="py-3 px-3 font-semibold whitespace-nowrap">TxID / Address</th>
+                                <th className="py-3 px-3 font-semibold text-right whitespace-nowrap">Amount</th>
+                                <th className="py-3 px-4 font-semibold text-right whitespace-nowrap">Time</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -3171,8 +3171,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                     transition={{ duration: 0.2, delay: Math.min(idx * 0.025, 0.2) }}
                                     className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
                                   >
-                                    <td className="py-3.5 px-5">
-                                      <div className="flex items-center gap-3 min-w-[200px]">
+                                    <td className="py-3.5 px-4">
+                                      <div className="flex items-center gap-2.5 min-w-0">
                                         <div
                                           className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                                             isDeposit
@@ -3191,32 +3191,32 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                           )}
                                         </div>
                                         <div className="min-w-0">
-                                          <div className="text-xs font-semibold text-[#070B14] dark:text-white truncate max-w-[260px]">
+                                          <div className="text-[13px] font-semibold text-[#070B14] dark:text-white truncate max-w-[210px]">
                                             {tx.description}
                                           </div>
-                                          <div className="text-[11px] text-slate-400 capitalize">
+                                          <div className="text-[11.5px] text-slate-400 capitalize">
                                             {tx.type === 'topup' ? 'Deposit' : tx.type}
                                           </div>
                                         </div>
                                       </div>
                                     </td>
-                                    <td className="py-3.5 px-4 font-mono text-xs text-slate-500 whitespace-nowrap">
+                                    <td className="py-3.5 px-3 text-[12.5px] font-medium text-slate-500 whitespace-nowrap tabular-nums">
                                       {tx.referenceId}
                                     </td>
-                                    <td className="py-3.5 px-4 text-xs font-semibold whitespace-nowrap">
+                                    <td className="py-3.5 px-3 text-[12.5px] font-semibold text-[#070B14] dark:text-slate-100 whitespace-nowrap">
                                       {tx.method}
                                     </td>
-                                    <td className="py-3.5 px-4 whitespace-nowrap">
+                                    <td className="py-3.5 px-3 whitespace-nowrap">
                                       {txStatusBadge(tx.status)}
                                     </td>
-                                    <td className="py-3.5 px-4 whitespace-nowrap">
+                                    <td className="py-3.5 px-3 whitespace-nowrap">
                                       {isWithdraw && tx.toAddress ? (
                                         <button
                                           onClick={() => {
                                             handleCopy(tx.toAddress || '');
                                             onNotify('Address copied.');
                                           }}
-                                          className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-600 dark:text-slate-300 hover:text-[#0052FF] cursor-pointer"
+                                          className="inline-flex items-center gap-1 byox-code text-[11.5px] text-slate-600 dark:text-slate-300 hover:text-[#0052FF] cursor-pointer"
                                         >
                                           {tx.toAddress.slice(0, 8)}…{tx.toAddress.slice(-4)}
                                           <Copy className="w-3 h-3" />
@@ -3226,7 +3226,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                           href={explorer}
                                           target="_blank"
                                           rel="noopener noreferrer"
-                                          className="inline-flex items-center gap-1 font-mono text-[11px] text-[#0052FF] hover:underline"
+                                          className="inline-flex items-center gap-1 byox-code text-[11.5px] text-[#0052FF] hover:underline"
                                         >
                                           {tx.txHash.slice(0, 10)}…
                                           <ExternalLink className="w-3 h-3" />
@@ -3236,7 +3236,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                       )}
                                     </td>
                                     <td
-                                      className={`py-3.5 px-4 text-right font-mono font-bold tabular-nums whitespace-nowrap ${
+                                      className={`py-3.5 px-3 text-right text-[13.5px] font-semibold tabular-nums whitespace-nowrap ${
                                         tx.amountUsd >= 0
                                           ? 'text-emerald-600 dark:text-emerald-400'
                                           : 'text-[#070B14] dark:text-slate-100'
@@ -3245,7 +3245,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                       {tx.amountUsd >= 0 ? '+' : ''}
                                       {formatUsd(tx.amountUsd)}
                                     </td>
-                                    <td className="py-3.5 px-5 text-right text-xs text-slate-400 font-mono whitespace-nowrap">
+                                    <td className="py-3.5 px-4 text-right text-[12.5px] text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
                                       {formatRelativeTime(tx.createdAt)}
                                     </td>
                                   </motion.tr>
