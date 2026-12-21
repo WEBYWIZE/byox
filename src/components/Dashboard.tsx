@@ -8,6 +8,7 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  ChevronRight,
   Clock,
   Copy,
   Crown,
@@ -914,59 +915,116 @@ export const Dashboard: React.FC<DashboardProps> = ({
           })}
         </nav>
 
-        {/* Bottom wallet shortcut + profile */}
-        <div className="p-3.5 border-t border-slate-100 dark:border-slate-800/80 space-y-2.5">
-          <div className="rounded-xl bg-[#F4F7FC] dark:bg-slate-800/60 p-3 flex items-center justify-between">
-            <div>
-              <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                USDT Wallet
+        {/* Bottom wallet card + profile + utility actions */}
+        <div className="p-3 border-t border-slate-200/75 dark:border-white/[0.06] space-y-2">
+          {/* Executive USDT Wallet Card */}
+          <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#101624] p-3.5 shadow-[0_2px_12px_-6px_rgba(7,11,20,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-10 -right-10 w-28 h-28 rounded-full bg-[#1DA179]/[0.09] dark:bg-[#26A17B]/[0.16] blur-2xl"
+            />
+
+            <div className="relative z-10 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="w-5 h-5 rounded-md bg-[#1DA179]/15 dark:bg-[#26A17B]/20 text-[#178765] dark:text-[#34D399] flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 24 24" fill="none" className="w-3.5 h-3.5" aria-hidden="true">
+                    <path
+                      d="M5.75 6.5h12.5v2.35h-4.95v1.62c2.92.15 5.12.78 5.12 1.54 0 .77-2.2 1.4-5.12 1.55v4.94h-2.6v-4.94c-2.92-.15-5.12-.78-5.12-1.55 0-.76 2.2-1.39 5.12-1.54V8.85H5.75V6.5Zm6.25 6.23c2.42 0 4.38-.36 4.38-.8 0-.44-1.96-.8-4.38-.8-2.42 0-4.38.36-4.38.8 0 .44 1.96.8 4.38.8Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                </span>
+                <span className="text-[11.5px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                  USDT Wallet
+                </span>
               </div>
-              <div className="font-mono font-bold text-sm text-[#070B14] dark:text-white tabular-nums">
-                {formatUsd(profile.walletUsd)}
-              </div>
+
+              <button
+                type="button"
+                onClick={() => onSectionChange('wallet')}
+                className="text-[11px] font-medium text-slate-400 hover:text-[#0052FF] dark:hover:text-blue-400 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Ledger
+              </button>
             </div>
+
             <button
-              onClick={() => onOpenTopUp(250)}
-              className="px-2.5 py-1.5 rounded-lg bg-[#26A17B] hover:bg-[#1E8A68] text-white text-[11px] font-semibold cursor-pointer transition-colors"
+              type="button"
+              onClick={() => onSectionChange('wallet')}
+              className="relative z-10 mt-2.5 flex items-baseline gap-1.5 text-left w-full cursor-pointer group"
+              title="Open Wallet & Ledger"
             >
-              + USDT
+              <span className="text-[24px] font-bold tracking-[-0.03em] leading-none text-[#0A0F1C] dark:text-white tabular-nums group-hover:text-[#0052FF] dark:group-hover:text-blue-400 transition-colors">
+                {formatUsd(profile.walletUsd)}
+              </span>
+              <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                USDT
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenTopUp(250)}
+              className="relative z-10 mt-3 w-full h-9 rounded-xl bg-[#1DA179] hover:bg-[#178B68] active:scale-[0.985] text-white text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-[0_6px_16px_-6px_rgba(29,161,121,0.55)]"
+            >
+              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+              Add funds
             </button>
           </div>
 
+          {/* Account Identity Tile */}
           <button
+            type="button"
             onClick={() => {
               setEditName(profile.displayName);
               setShowProfileEdit(true);
             }}
-            className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors text-left cursor-pointer"
+            className="group w-full flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200/70 dark:border-white/[0.06] bg-slate-50/70 dark:bg-white/[0.025] hover:bg-slate-100/90 dark:hover:bg-white/[0.055] transition-colors text-left cursor-pointer"
           >
-            <div className="w-9 h-9 rounded-full bg-white ring-1 ring-slate-200/80 dark:ring-white/15 overflow-hidden shrink-0 shadow-xs">
+            <div className="w-9 h-9 rounded-full bg-white ring-1 ring-slate-200 dark:ring-white/15 overflow-hidden shrink-0">
               <img
                 src={WELCOME_MEMOJI}
                 alt={profile.displayName}
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover object-top scale-110"
+                className="w-full h-full object-cover object-top scale-105"
               />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-bold truncate">{profile.displayName}</div>
-              <div className="text-[11px] text-slate-500 truncate">
-                {profile.role === 'admin' ? 'Admin' : 'Member'} · {profile.email}
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="text-[13px] font-semibold text-[#0A0F1C] dark:text-white truncate leading-tight">
+                  {profile.displayName}
+                </span>
+                <span
+                  className={`text-[10.5px] font-medium shrink-0 ${
+                    profile.role === 'admin'
+                      ? 'text-[#0052FF] dark:text-blue-400'
+                      : 'text-slate-400 dark:text-slate-500'
+                  }`}
+                >
+                  {profile.role === 'admin' ? 'Admin' : 'Member'}
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5 leading-tight">
+                {profile.email}
               </div>
             </div>
+            <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-slate-500 dark:group-hover:text-slate-300 group-hover:translate-x-0.5 transition-all shrink-0" />
           </button>
 
-          <div className="flex items-center gap-2">
+          {/* Compact Utility Actions */}
+          <div className="grid grid-cols-2 gap-1.5">
             <button
+              type="button"
               onClick={onBackHome}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              className="h-8 rounded-lg border border-slate-200/80 dark:border-white/[0.07] bg-white/80 dark:bg-white/[0.02] hover:bg-slate-100 dark:hover:bg-white/[0.07] text-[12px] font-medium text-slate-600 dark:text-slate-300 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Site
             </button>
             <button
+              type="button"
               onClick={onSignOut}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 cursor-pointer"
+              className="h-8 rounded-lg border border-slate-200/80 dark:border-white/[0.07] bg-white/80 dark:bg-white/[0.02] hover:bg-red-50 hover:border-red-200/80 hover:text-red-600 dark:hover:bg-red-500/12 dark:hover:border-red-500/25 dark:hover:text-red-400 text-[12px] font-medium text-slate-500 dark:text-slate-400 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
               <LogOut className="w-3.5 h-3.5" />
               Log out
