@@ -19,13 +19,14 @@ import {
   USDT_NETWORKS,
   formatUsd,
 } from '../data/catalog';
-import { UsdtNetwork, UserProfile } from '../types';
+import { PaymentConfig, UsdtNetwork, UserProfile } from '../types';
 import { submitUsdtDeposit } from '../lib/store';
 
 interface TopUpModalProps {
   open: boolean;
   suggestedAmountUsd?: number;
   profile: UserProfile;
+  paymentConfig?: PaymentConfig;
   onClose: () => void;
   onSubmitted: (message: string) => void;
 }
@@ -100,13 +101,21 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
   open,
   suggestedAmountUsd,
   profile,
+  paymentConfig,
   onClose,
   onSubmitted,
 }) => {
+  const liveFeePercent = paymentConfig ? paymentConfig.feePercent : USDT_FEE_PERCENT;
+  const liveMinDepositUsd = paymentConfig ? paymentConfig.minDepositUsd : USDT_MIN_DEPOSIT_USD;
+  const liveAddresses: Record<UsdtNetwork, string> = {
+    TRC20: paymentConfig?.trc20Address || USDT_NETWORKS.TRC20.address,
+    BEP20: paymentConfig?.bep20Address || USDT_NETWORKS.BEP20.address,
+  };
+
   const [step, setStep] = useState<'amount' | 'pay' | 'receipt'>('amount');
   const [network, setNetwork] = useState<UsdtNetwork>('TRC20');
   const [amountUsd, setAmountUsd] = useState<number>(
-    Math.max(USDT_MIN_DEPOSIT_USD, suggestedAmountUsd || 250)
+    Math.max(liveMinDepositUsd, suggestedAmountUsd || 250)
   );
   const [txHash, setTxHash] = useState('');
   const [copiedAddr, setCopiedAddr] = useState(false);
@@ -132,9 +141,9 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
       setCopiedAddr(false);
       setCopiedRef(false);
       setSecondsLeft(SESSION_SECONDS);
-      setAmountUsd(Math.max(USDT_MIN_DEPOSIT_USD, suggestedAmountUsd || 250));
+      setAmountUsd(Math.max(liveMinDepositUsd, suggestedAmountUsd || 250));
     }
-  }, [open, suggestedAmountUsd]);
+  }, [open, suggestedAmountUsd, liveMinDepositUsd]);
 
   useEffect(() => {
     if (!open || step !== 'pay') return;
@@ -145,8 +154,9 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
   }, [open, step]);
 
   const activeNet = USDT_NETWORKS[network];
+  const activeAddress = liveAddresses[network];
   const safeAmount = Number.isFinite(amountUsd) && amountUsd > 0 ? amountUsd : 0;
-  const feeUsd = Number(((safeAmount * USDT_FEE_PERCENT) / 100).toFixed(2));
+  const feeUsd = Number(((safeAmount * liveFeePercent) / 100).toFixed(2));
   const netUsd = Number(Math.max(0, safeAmount - feeUsd).toFixed(2));
 
   const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
@@ -155,7 +165,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
   const currentStepIdx = STEPS.findIndex((s) => s.id === step);
 
   const handleCopyAddress = () => {
-    navigator.clipboard?.writeText(activeNet.address).catch(() => {});
+    navigator.clipboard?.writeText(activeAddress).catch(() => {});
     setCopiedAddr(true);
     setTimeout(() => setCopiedAddr(false), 1800);
   };
@@ -168,8 +178,8 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
 
   const handleProceedToPay = () => {
     setError('');
-    if (!Number.isFinite(amountUsd) || amountUsd < USDT_MIN_DEPOSIT_USD) {
-      setError(`Minimum USDT deposit is $${USDT_MIN_DEPOSIT_USD}.`);
+    if (!Number.isFinite(amountUsd) || amountUsd < liveMinDepositUsd) {
+      setError(`Minimum USDT deposit is $${liveMinDepositUsd}.`);
       return;
     }
     setSecondsLeft(SESSION_SECONDS);
@@ -190,7 +200,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
         profile,
         amountUsd: safeAmount,
         network,
-        feePercent: USDT_FEE_PERCENT,
+        feePercent: liveFeePercent,
         txHash: clean,
       });
       setReceipt({
@@ -401,7 +411,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                           Deposit amount
                         </label>
                         <span className="text-[12px] text-slate-400 dark:text-slate-500 tabular-nums">
-                          Minimum ${USDT_MIN_DEPOSIT_USD}
+                          Minimum ${liveMinDepositUsd}
                         </span>
                       </div>
 
@@ -413,7 +423,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                           id="byox-deposit-amount"
                           type="number"
                           inputMode="decimal"
-                          min={USDT_MIN_DEPOSIT_USD}
+                          min={liveMinDepositUsd}
                           max={50000}
                           step={10}
                           value={Number.isFinite(amountUsd) && amountUsd !== 0 ? amountUsd : ''}
@@ -459,7 +469,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                       </div>
                       <div className="flex items-center justify-between text-[13px]">
                         <span className="text-slate-500 dark:text-slate-400">
-                          Processing fee ({USDT_FEE_PERCENT}%)
+                          Processing fee ({liveFeePercent}%)
                         </span>
                         <span className="font-medium text-slate-600 dark:text-slate-300 tabular-nums">
                           −{formatPlainAmount(feeUsd)} USDT
@@ -538,7 +548,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                     <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 p-4 flex flex-col sm:flex-row items-center gap-4">
                       <div className="bg-white p-2.5 rounded-xl border border-slate-200/80 shrink-0">
                         <QRCodeSVG
-                          value={activeNet.address}
+                          value={activeAddress}
                           size={132}
                           level="H"
                           includeMargin={false}
@@ -563,7 +573,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                         </div>
 
                         <div className="p-2.5 rounded-lg bg-white dark:bg-[#0D111A] border border-slate-200 dark:border-slate-700/80 font-mono text-[11.5px] break-all text-[#0A0F1C] dark:text-slate-100 leading-relaxed select-all">
-                          {activeNet.address}
+                          {activeAddress}
                         </div>
 
                         <button
@@ -705,7 +715,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                       </div>
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-slate-500 dark:text-slate-400">
-                          Processing fee ({USDT_FEE_PERCENT}%)
+                          Processing fee ({liveFeePercent}%)
                         </span>
                         <span className="font-medium text-slate-600 dark:text-slate-300 tabular-nums">
                           −{formatPlainAmount(receipt.feeUsd)} USDT

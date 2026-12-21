@@ -235,9 +235,39 @@ service cloud.firestore {
       data.createdAt is timestamp;
     }
 
+    function isValidPaymentConfig(data) {
+      return data.keys().hasAll([
+        'trc20Address', 'bep20Address', 'feePercent', 'minDepositUsd',
+        'updatedByEmail', 'updatedByName', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'trc20Address', 'bep20Address', 'feePercent', 'minDepositUsd',
+        'updatedByEmail', 'updatedByName', 'updatedAt'
+      ]) &&
+      data.trc20Address is string &&
+      data.trc20Address.matches('^T[1-9A-HJ-NP-Za-km-z]{33}$') &&
+      data.bep20Address is string &&
+      data.bep20Address.matches('^0x[0-9a-fA-F]{40}$') &&
+      data.feePercent is number && data.feePercent >= 0 && data.feePercent <= 25 &&
+      data.minDepositUsd is number && data.minDepositUsd >= 10 && data.minDepositUsd <= 10000 &&
+      isNonEmptyString(data.updatedByEmail, 160) &&
+      isNonEmptyString(data.updatedByName, 80) &&
+      data.updatedAt is timestamp;
+    }
+
     // === Connectivity Check ===
     match /test/connection {
       allow get: if true;
+    }
+
+    // === App Settings (live USDT receiving addresses — readable by signed-in users, writable by admins only) ===
+    match /appSettings/paymentConfig {
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() &&
+        isValidPaymentConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
     }
 
     // === Admin Markers (managed only by verified admins; cannot self-delete) ===

@@ -25,6 +25,7 @@ import {
   AgencyAdAccount,
   CurrencyType,
   ListingStatus,
+  PaymentConfig,
   PlatformType,
   SellListing,
   SupportChat,
@@ -37,7 +38,12 @@ import {
   UserStatus,
   WalletTransaction,
 } from '../types';
-import { INR_PER_USD } from '../data/catalog';
+import {
+  INR_PER_USD,
+  USDT_FEE_PERCENT,
+  USDT_MIN_DEPOSIT_USD,
+  USDT_NETWORKS,
+} from '../data/catalog';
 
 function makeId(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 9);
@@ -1471,4 +1477,135 @@ export async function setSupportChatStatus(
   }
 }
 
+export const TRC20_ADDRESS_REGEX = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
+export const BEP20_ADDRESS_REGEX = /^0x[0-9a-fA-F]{40}$/;
 
+export const DEFAULT_PAYMENT_CONFIG: PaymentConfig = {
+  trc20Address: USDT_NETWORKS.TRC20.address,
+  bep20Address: USDT_NETWORKS.BEP20.address,
+  feePercent: USDT_FEE_PERCENT,
+  minDepositUsd: USDT_MIN_DEPOSIT_USD,
+  updatedByEmail: ADMIN_EMAIL,
+  updatedByName: 'BYOX Default',
+  updatedAt: null,
+};
+
+export function isValidTrc20Address(addr: string): boolean {
+  return TRC20_ADDRESS_REGEX.test(addr.trim());
+}
+
+export function isValidBep20Address(addr: string): boolean {
+  return BEP20_ADDRESS_REGEX.test(addr.trim());
+}
+
+function mapPaymentConfig(data: Record<string, unknown>): PaymentConfig {
+  const rawTrc = String(data.trc20Address || '').trim();
+  const rawBep = String(data.bep20Address || '').trim();
+  const rawFee = Number(data.feePercent);
+  const rawMin = Number(data.minDepositUsd);
+  return {
+    trc20Address: isValidTrc20Address(rawTrc) ? rawTrc : DEFAULT_PAYMENT_CONFIG.trc20Address,
+    bep20Address: isValidBep20Address(rawBep) ? rawBep : DEFAULT_PAYMENT_CONFIG.bep20Address,
+    feePercent: Number.isFinite(rawFee) && rawFee >= 0 && rawFee <= 25 ? rawFee : DEFAULT_PAYMENT_CONFIG.feePercent,
+    minDepositUsd:
+      Number.isFinite(rawMin) && rawMin >= 10 && rawMin <= 10000
+        ? rawMin
+        : DEFAULT_PAYMENT_CONFIG.minDepositUsd,
+    updatedByEmail: String(data.updatedByEmail || DEFAULT_PAYMENT_CONFIG.updatedByEmail),
+    updatedByName: String(data.updatedByName || 'Admin'),
+    updatedAt: toDate(data.updatedAt),
+  };
+}
+
+function maskAddress(addr: string): string {
+  const clean = addr.trim();
+  if (clean.length <= 12) return clean;
+  return `${clean.slice(0, 6)}…${clean.slice(-4)}`;
+}
+
+export function subscribePaymentConfig(
+  onUpdate: (config: PaymentConfig) => void
+): () => void {
+  const ref = doc(db, 'appSettings', 'paymentConfig');
+  return onSnapshot(
+    ref,
+    (snap) => {
+      if (!snap.exists()) {
+        onUpdate(DEFAULT_PAYMENT_CONFIG);
+        return;
+      }
+      onUpdate(mapPaymentConfig(snap.data() as Record<string, unknown>));
+    },
+    (error) => {
+      console.error('Payment config listener error:', error);
+      onUpdate(DEFAULT_PAYMENT_CONFIG);
+    }
+  );
+}
+
+export async function savePaymentConfig(
+  admin: UserProfile,
+  input: {
+    trc20Address: string;
+    bep20Address: string;
+    feePercent: number;
+    minDepositUsd: number;
+  },
+  previous: PaymentConfig
+): Promise<void> {
+  const trc20Address = input.trc20Address.trim();
+  const bep20Address = input.bep20Address.trim();
+  const feePercent = Number(input.feePercent);
+  const minDepositUsd = Math.round(Number(input.minDepositUsd));
+
+  if (!isValidTrc20Address(trc20Address)) {
+    throw new Error('Invalid TRC20 address. Must start with T and be 34 Base58 characters.');
+  }
+  if (!isValidBep20Address(bep20Address)) {
+    throw new Error('Invalid BEP20 address. Must start with 0x and be 42 hexadecimal characters.');
+  }
+  if (!Number.isFinite(feePercent) || feePercent < 0 || feePercent > 25) {
+    throw new Error('Processing fee must be between 0% and 25%.');
+  }
+  if (!Number.isFinite(minDepositUsd) || minDepositUsd < 10 || minDepositUsd > 10000) {
+    throw new Error('Minimum deposit must be between $10 and $10,000 USDT.');
+  }
+
+  try {
+    await setDoc(doc(db, 'appSettings', 'paymentConfig'), {
+      trc20Address,
+      bep20Address,
+      feePercent: Number(feePercent.toFixed(2)),
+      minDepositUsd,
+      updatedByEmail: clip(admin.email, 160),
+      updatedByName: clip(admin.displayName || 'Admin', 80),
+      updatedAt: serverTimestamp(),
+    });
+
+    const changes: string[] = [];
+    if (previous.trc20Address !== trc20Address) {
+      changes.push(`TRC20 ${maskAddress(previous.trc20Address)} → ${maskAddress(trc20Address)}`);
+    }
+    if (previous.bep20Address !== bep20Address) {
+      changes.push(`BEP20 ${maskAddress(previous.bep20Address)} → ${maskAddress(bep20Address)}`);
+    }
+    if (previous.feePercent !== Number(feePercent.toFixed(2))) {
+      changes.push(`Fee ${previous.feePercent}% → ${Number(feePercent.toFixed(2))}%`);
+    }
+    if (previous.minDepositUsd !== minDepositUsd) {
+      changes.push(`Min $${previous.minDepositUsd} → $${minDepositUsd}`);
+    }
+
+    await logActivity({
+      actorId: admin.uid,
+      actorEmail: admin.email,
+      actorName: admin.displayName,
+      action: 'Updated USDT payment addresses',
+      category: 'admin',
+      target: 'paymentConfig',
+      details: clip(changes.join(' · ') || 'Saved payment settings', 240),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'appSettings/paymentConfig');
+  }
+}

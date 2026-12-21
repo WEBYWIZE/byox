@@ -166,6 +166,21 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "chatId", "senderId", "senderName", "senderEmail", "senderRole", "text", "createdAt"]
+    },
+    "PaymentConfig": {
+      "title": "PaymentConfig",
+      "description": "Live USDT TRC20 and BEP20 receiving wallet addresses and gateway parameters managed by admins.",
+      "type": "object",
+      "properties": {
+        "trc20Address": { "type": "string", "minLength": 34, "maxLength": 34, "pattern": "^T[1-9A-HJ-NP-Za-km-z]{33}$" },
+        "bep20Address": { "type": "string", "minLength": 42, "maxLength": 42, "pattern": "^0x[0-9a-fA-F]{40}$" },
+        "feePercent": { "type": "number" },
+        "minDepositUsd": { "type": "number" },
+        "updatedByEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "updatedByName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["trc20Address", "bep20Address", "feePercent", "minDepositUsd", "updatedByEmail", "updatedByName", "updatedAt"]
     }
   },
   "firestore": {
@@ -204,6 +219,10 @@
     "/supportChats/{clientUid}/messages/{messageId}": {
       "schema": { "$ref": "#/entities/SupportChatMessage" },
       "description": "Immutable chat messages inside a client's support thread."
+    },
+    "/appSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/PaymentConfig" },
+      "description": "Admin-managed live application configuration such as USDT receiving wallet addresses."
     }
   }
 }

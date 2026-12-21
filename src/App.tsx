@@ -3,11 +3,18 @@ import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import { auth, testConnection } from './lib/firebase';
-import { ensureUserProfile, fetchWorkspaceData } from './lib/store';
+import {
+  DEFAULT_PAYMENT_CONFIG,
+  ensureUserProfile,
+  fetchWorkspaceData,
+  savePaymentConfig,
+  subscribePaymentConfig,
+} from './lib/store';
 import {
   ActivityLog,
   AgencyAdAccount,
   CatalogPackage,
+  PaymentConfig,
   SupportTicket,
   UserProfile,
   WalletTransaction,
@@ -33,6 +40,7 @@ function ByoxApp() {
   const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [paymentConfig, setPaymentConfig] = useState<PaymentConfig>(DEFAULT_PAYMENT_CONFIG);
 
   // Modals
   const [authOpen, setAuthOpen] = useState(false);
@@ -62,6 +70,17 @@ function ByoxApp() {
   useEffect(() => {
     testConnection();
   }, []);
+
+  useEffect(() => {
+    if (!profile?.uid) {
+      setPaymentConfig(DEFAULT_PAYMENT_CONFIG);
+      return;
+    }
+    const unsub = subscribePaymentConfig((cfg) => {
+      setPaymentConfig(cfg);
+    });
+    return unsub;
+  }, [profile?.uid]);
 
   const loadWorkspace = useCallback(async (userProf: UserProfile) => {
     setWorkspaceLoading(true);
@@ -201,6 +220,12 @@ function ByoxApp() {
           onProfileNameChange={(name) =>
             setProfile((p) => (p ? { ...p, displayName: name } : p))
           }
+          paymentConfig={paymentConfig}
+          onSavePaymentConfig={async (next) => {
+            await savePaymentConfig(profile, next, paymentConfig);
+            await loadWorkspace(profile);
+            notify('USDT receiving addresses updated live.');
+          }}
         />
       ) : (
         <LandingPage
@@ -250,6 +275,7 @@ function ByoxApp() {
             open={topUpOpen}
             suggestedAmountUsd={topUpSuggested}
             profile={profile}
+            paymentConfig={paymentConfig}
             onClose={() => setTopUpOpen(false)}
             onSubmitted={async (message) => {
               await loadWorkspace(profile);

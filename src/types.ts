@@ -45,6 +45,16 @@ export interface AgencyAdAccount {
 
 export type UsdtNetwork = 'TRC20' | 'BEP20';
 
+export interface PaymentConfig {
+  trc20Address: string;
+  bep20Address: string;
+  feePercent: number;
+  minDepositUsd: number;
+  updatedByEmail: string;
+  updatedByName: string;
+  updatedAt: Date | null;
+}
+
 export interface WalletTransaction {
   id: string;
   ownerId: string;

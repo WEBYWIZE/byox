@@ -58,6 +58,7 @@ import {
   ActivityLog,
   AgencyAdAccount,
   CatalogPackage,
+  PaymentConfig,
   SupportChat,
   SupportTicket,
   UserProfile,
@@ -179,6 +180,13 @@ interface DashboardProps {
   onSignOut: () => void;
   onNotify: (msg: string) => void;
   onProfileNameChange: (name: string) => void;
+  paymentConfig?: PaymentConfig;
+  onSavePaymentConfig?: (next: {
+    trc20Address: string;
+    bep20Address: string;
+    feePercent: number;
+    minDepositUsd: number;
+  }) => Promise<void>;
 }
 
 const SECTION_LABELS: Record<DashboardSection, string> = {
@@ -237,6 +245,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onSignOut,
   onNotify,
   onProfileNameChange,
+  paymentConfig,
+  onSavePaymentConfig,
 }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [accountTab, setAccountTab] = useState<'accounts' | 'history' | 'replacements'>('accounts');
@@ -3292,6 +3302,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     onOpenInbox={(uid) => openChatWithClient(uid)}
                     onCopy={handleCopy}
                     copiedId={copiedId}
+                    paymentConfig={paymentConfig}
+                    onSavePaymentConfig={
+                      onSavePaymentConfig
+                        ? async (next) => {
+                            setBusyId('payment-config');
+                            try {
+                              await onSavePaymentConfig(next);
+                            } finally {
+                              setBusyId('');
+                            }
+                          }
+                        : undefined
+                    }
                   />
                 )}
 

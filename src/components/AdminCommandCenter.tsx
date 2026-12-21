@@ -21,17 +21,20 @@ import {
   Wallet,
   X,
   AlertTriangle,
+  KeyRound,
 } from 'lucide-react';
 import {
   AgencyAdAccount,
+  PaymentConfig,
   SupportTicket,
   UserProfile,
   WalletTransaction,
 } from '../types';
 import { ADMIN_EMAIL } from '../lib/firebase';
 import { INR_PER_USD, formatRelativeTime, formatUsd } from '../data/catalog';
+import { AdminPaymentPortal } from './AdminPaymentPortal';
 
-type AdminTab = 'deposits' | 'withdrawals' | 'orders' | 'clients' | 'tickets';
+type AdminTab = 'deposits' | 'withdrawals' | 'orders' | 'clients' | 'tickets' | 'wallets';
 
 interface AdminCommandCenterProps {
   profile: UserProfile;
@@ -62,6 +65,13 @@ interface AdminCommandCenterProps {
   onOpenInbox?: (clientUid?: string) => void;
   onCopy: (text: string, key: string) => void;
   copiedId: string;
+  paymentConfig?: PaymentConfig;
+  onSavePaymentConfig?: (next: {
+    trc20Address: string;
+    bep20Address: string;
+    feePercent: number;
+    minDepositUsd: number;
+  }) => Promise<void>;
 }
 
 const ORDER_STATUS_BADGE: Record<
@@ -109,6 +119,8 @@ export const AdminCommandCenter: React.FC<AdminCommandCenterProps> = ({
   onOpenInbox,
   onCopy,
   copiedId,
+  paymentConfig,
+  onSavePaymentConfig,
 }) => {
   const [activeTab, setActiveTab] = useState<AdminTab>('deposits');
   const [depositFilter, setDepositFilter] = useState<'pending' | 'all'>('pending');
@@ -291,6 +303,16 @@ export const AdminCommandCenter: React.FC<AdminCommandCenterProps> = ({
       count: openTickets.length,
       alert: openTickets.length > 0,
     },
+    ...(paymentConfig && onSavePaymentConfig
+      ? [
+          {
+            id: 'wallets' as AdminTab,
+            label: 'USDT Addresses',
+            icon: KeyRound,
+            count: 0,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -1181,6 +1203,17 @@ export const AdminCommandCenter: React.FC<AdminCommandCenterProps> = ({
             </div>
           )}
         </div>
+      )}
+
+      {/* ================= TAB: USDT ADDRESSES PORTAL ================= */}
+      {activeTab === 'wallets' && paymentConfig && onSavePaymentConfig && (
+        <AdminPaymentPortal
+          paymentConfig={paymentConfig}
+          saving={busyId === 'payment-config'}
+          onSave={onSavePaymentConfig}
+          onCopy={onCopy}
+          copiedId={copiedId}
+        />
       )}
 
       {/* Custom Wallet Credit / Debit Modal */}
