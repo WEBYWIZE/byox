@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import { auth, testConnection } from './lib/firebase';
 import {
@@ -305,8 +305,10 @@ function ByoxApp() {
 
 export default function App() {
   return (
-    <ErrorBoundary>
-      <ByoxApp />
-    </ErrorBoundary>
+    <MotionConfig reducedMotion="user">
+      <ErrorBoundary>
+        <ByoxApp />
+      </ErrorBoundary>
+    </MotionConfig>
   );
 }

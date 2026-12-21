@@ -918,7 +918,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
         {/* Bottom wallet card + profile + utility actions */}
         <div className="p-3 border-t border-slate-200/75 dark:border-white/[0.06] space-y-2">
           {/* Executive USDT Wallet Card */}
-          <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#101624] p-3.5 shadow-[0_2px_12px_-6px_rgba(7,11,20,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+          <motion.div
+            whileHover={{ y: -1 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="relative overflow-hidden rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#101624] p-3.5 shadow-[0_2px_12px_-6px_rgba(7,11,20,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+          >
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-10 -right-10 w-28 h-28 rounded-full bg-[#1DA179]/[0.09] dark:bg-[#26A17B]/[0.16] blur-2xl"
@@ -955,22 +959,25 @@ export const Dashboard: React.FC<DashboardProps> = ({
               title="Open Wallet & Ledger"
             >
               <span className="text-[24px] font-bold tracking-[-0.03em] leading-none text-[#0A0F1C] dark:text-white tabular-nums group-hover:text-[#0052FF] dark:group-hover:text-blue-400 transition-colors">
-                {formatUsd(profile.walletUsd)}
+                <AnimatedNumber value={profile.walletUsd} formatter={formatUsd} duration={550} />
               </span>
               <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
                 USDT
               </span>
             </button>
 
-            <button
+            <motion.button
               type="button"
+              whileHover={{ y: -0.5 }}
+              whileTap={{ scale: 0.975 }}
+              transition={{ duration: 0.14 }}
               onClick={() => onOpenTopUp(250)}
-              className="relative z-10 mt-3 w-full h-9 rounded-xl bg-[#1DA179] hover:bg-[#178B68] active:scale-[0.985] text-white text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-[0_6px_16px_-6px_rgba(29,161,121,0.55)]"
+              className="group relative z-10 mt-3 w-full h-9 rounded-xl bg-[#1DA179] hover:bg-[#178B68] text-white text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-[0_6px_16px_-6px_rgba(29,161,121,0.55)]"
             >
-              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+              <Plus className="w-3.5 h-3.5 stroke-[2.5] transition-transform duration-150 group-hover:rotate-90" />
               Add funds
-            </button>
-          </div>
+            </motion.button>
+          </motion.div>
 
           {/* Account Identity Tile */}
           <button
@@ -1062,14 +1069,39 @@ export const Dashboard: React.FC<DashboardProps> = ({
             >
               <RefreshCw className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${refreshing ? 'animate-spin' : ''}`} />
             </button>
-            <button
+            <motion.button
+              whileTap={{ scale: 0.92 }}
               onClick={onToggleDark}
               title={darkMode ? 'Light mode' : 'Dark mode'}
               aria-label="Toggle color theme"
-              className="w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:border-[#0052FF] transition-colors cursor-pointer"
+              className="w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:border-[#0052FF] transition-colors cursor-pointer overflow-hidden"
             >
-              {darkMode ? <Sun className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Moon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
-            </button>
+              <AnimatePresence mode="wait" initial={false}>
+                {darkMode ? (
+                  <motion.span
+                    key="sun"
+                    initial={{ opacity: 0, rotate: -60, scale: 0.7 }}
+                    animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                    exit={{ opacity: 0, rotate: 60, scale: 0.7 }}
+                    transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                    className="flex"
+                  >
+                    <Sun className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="moon"
+                    initial={{ opacity: 0, rotate: 60, scale: 0.7 }}
+                    animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                    exit={{ opacity: 0, rotate: -60, scale: 0.7 }}
+                    transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                    className="flex"
+                  >
+                    <Moon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </motion.button>
             <button
               onClick={() => onOpenBuy(null)}
               className="byox-btn-shine inline-flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-[#FF5B22] hover:bg-[#E64D17] text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"

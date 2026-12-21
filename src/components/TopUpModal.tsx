@@ -97,6 +97,42 @@ function formatPlainAmount(value: number): string {
   }).format(safe);
 }
 
+const AnimatedUsdValue: React.FC<{ value: number; duration?: number }> = ({
+  value,
+  duration = 280,
+}) => {
+  const [display, setDisplay] = useState(value);
+  const prevRef = React.useRef(value);
+
+  useEffect(() => {
+    const from = prevRef.current;
+    const to = Number.isFinite(value) ? value : 0;
+    if (Math.abs(to - from) < 0.005) {
+      setDisplay(to);
+      prevRef.current = to;
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setDisplay(from + (to - from) * eased);
+      if (p < 1) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        prevRef.current = to;
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, duration]);
+
+  return <>{formatUsd(display)}</>;
+};
+
+const SPRING_FAST = { type: 'spring' as const, stiffness: 460, damping: 34 };
+
 export const TopUpModal: React.FC<TopUpModalProps> = ({
   open,
   suggestedAmountUsd,
@@ -241,19 +277,25 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
           />
 
           <motion.div
-            initial={{ opacity: 0, scale: 0.97, y: 20 }}
+            initial={{ opacity: 0, scale: 0.96, y: 22 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.98, y: 14 }}
-            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            exit={{ opacity: 0, scale: 0.97, y: 14 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 32 }}
             className="relative z-10 w-full max-w-[492px] max-h-[94dvh] overflow-y-auto bg-white dark:bg-[#0D111A] border border-slate-200/90 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl shadow-[0_32px_80px_-24px_rgba(7,11,20,0.45)] pb-[env(safe-area-inset-bottom)]"
           >
             {/* Header */}
             <div className="sticky top-0 z-20 bg-white/95 dark:bg-[#0D111A]/95 backdrop-blur-md px-6 pt-5 pb-4 border-b border-slate-100 dark:border-slate-800/90">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[#1F9D77] text-white flex items-center justify-center shrink-0">
+                  <motion.div
+                    initial={{ scale: 0.85, rotate: -6 }}
+                    animate={{ scale: 1, rotate: 0 }}
+                    transition={SPRING_FAST}
+                    whileHover={{ scale: 1.06 }}
+                    className="w-10 h-10 rounded-xl bg-[#1F9D77] text-white flex items-center justify-center shrink-0 shadow-[0_6px_18px_-6px_rgba(31,157,119,0.55)]"
+                  >
                     <TetherMark className="w-6 h-6" />
-                  </div>
+                  </motion.div>
                   <div className="min-w-0">
                     <h2
                       id="byox-usdt-gateway-title"
@@ -310,13 +352,14 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                         </span>
                       </div>
                       {idx < STEPS.length - 1 && (
-                        <span
-                          className={`flex-1 h-px transition-colors ${
-                            idx < currentStepIdx
-                              ? 'bg-[#0A0F1C]/25 dark:bg-white/25'
-                              : 'bg-slate-200 dark:bg-slate-800'
-                          }`}
-                        />
+                        <span className="relative flex-1 h-[2px] rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
+                          <motion.span
+                            initial={false}
+                            animate={{ scaleX: idx < currentStepIdx ? 1 : 0 }}
+                            transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                            className="absolute inset-0 origin-left bg-[#0052FF] dark:bg-blue-400"
+                          />
+                        </span>
                       )}
                     </React.Fragment>
                   );
@@ -361,18 +404,26 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                           const shortChain = netKey === 'TRC20' ? 'Tron network' : 'BNB Smart Chain';
                           const feeText = netKey === 'TRC20' ? '~$1 gas fee' : '~$0.20 gas fee';
                           return (
-                            <button
+                            <motion.button
                               key={netKey}
                               type="button"
+                              whileTap={{ scale: 0.985 }}
                               onClick={() => setNetwork(netKey)}
                               aria-pressed={active}
-                              className={`group p-3.5 rounded-xl border text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0052FF]/40 ${
+                              className={`relative group p-3.5 rounded-xl border text-left transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0052FF]/40 ${
                                 active
-                                  ? 'border-[#0052FF] bg-[#0052FF]/[0.035] dark:bg-[#0052FF]/12 ring-1 ring-[#0052FF]/20'
+                                  ? 'border-transparent bg-[#0052FF]/[0.035] dark:bg-[#0052FF]/12'
                                   : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 hover:border-slate-300 dark:hover:border-slate-700'
                               }`}
                             >
-                              <div className="flex items-center justify-between gap-2 mb-2.5">
+                              {active && (
+                                <motion.span
+                                  layoutId="byoxUsdtNetworkRing"
+                                  transition={SPRING_FAST}
+                                  className="pointer-events-none absolute inset-0 rounded-xl border-[1.5px] border-[#0052FF] ring-2 ring-[#0052FF]/15"
+                                />
+                              )}
+                              <div className="relative z-10 flex items-center justify-between gap-2 mb-2.5">
                                 <div className="flex items-center gap-2 min-w-0">
                                   <NetworkGlyph network={netKey} />
                                   <span className="text-[14px] font-semibold tracking-[-0.01em] text-[#0A0F1C] dark:text-white whitespace-nowrap">
@@ -386,16 +437,26 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                                       : 'border-slate-300 dark:border-slate-600'
                                   }`}
                                 >
-                                  {active && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                                  <AnimatePresence>
+                                    {active && (
+                                      <motion.span
+                                        initial={{ scale: 0 }}
+                                        animate={{ scale: 1 }}
+                                        exit={{ scale: 0 }}
+                                        transition={SPRING_FAST}
+                                        className="w-1.5 h-1.5 rounded-full bg-white"
+                                      />
+                                    )}
+                                  </AnimatePresence>
                                 </span>
                               </div>
-                              <div className="text-[12.5px] font-medium text-slate-600 dark:text-slate-300 leading-tight">
+                              <div className="relative z-10 text-[12.5px] font-medium text-slate-600 dark:text-slate-300 leading-tight">
                                 {shortChain}
                               </div>
-                              <div className="text-[11.5px] text-slate-400 dark:text-slate-500 mt-1 tabular-nums">
+                              <div className="relative z-10 text-[11.5px] text-slate-400 dark:text-slate-500 mt-1 tabular-nums">
                                 {feeText}
                               </div>
-                            </button>
+                            </motion.button>
                           );
                         })}
                       </div>
@@ -440,18 +501,26 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                         {PRESETS_USD.map((preset) => {
                           const selected = amountUsd === preset;
                           return (
-                            <button
+                            <motion.button
                               key={preset}
                               type="button"
+                              whileTap={{ scale: 0.96 }}
                               onClick={() => setAmountUsd(preset)}
-                              className={`h-9 rounded-lg text-[13px] font-medium border transition-colors cursor-pointer tabular-nums whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0052FF]/40 ${
+                              className={`relative h-9 rounded-lg text-[13px] font-medium border transition-colors cursor-pointer tabular-nums whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0052FF]/40 ${
                                 selected
-                                  ? 'bg-[#0A0F1C] text-white border-[#0A0F1C] dark:bg-white dark:text-[#0A0F1C] dark:border-white'
+                                  ? 'border-transparent text-white dark:text-[#0A0F1C]'
                                   : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                               }`}
                             >
-                              ${preset.toLocaleString('en-US')}
-                            </button>
+                              {selected && (
+                                <motion.span
+                                  layoutId="byoxUsdtPresetBg"
+                                  transition={SPRING_FAST}
+                                  className="absolute inset-0 rounded-lg bg-[#0A0F1C] dark:bg-white shadow-sm"
+                                />
+                              )}
+                              <span className="relative z-10">${preset.toLocaleString('en-US')}</span>
+                            </motion.button>
                           );
                         })}
                       </div>
@@ -480,21 +549,24 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                           Wallet credit
                         </span>
                         <span className="text-[17px] font-semibold tracking-[-0.02em] text-[#0052FF] dark:text-blue-400 tabular-nums">
-                          {formatUsd(netUsd)}
+                          <AnimatedUsdValue value={netUsd} />
                         </span>
                       </div>
                     </div>
 
                     {/* CTA */}
                     <div className="space-y-3 pt-0.5">
-                      <button
+                      <motion.button
                         type="button"
+                        whileHover={{ y: -1 }}
+                        whileTap={{ scale: 0.985 }}
+                        transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
                         onClick={handleProceedToPay}
-                        className="w-full h-12 rounded-xl bg-[#0052FF] hover:bg-[#0045D8] active:scale-[0.995] text-white text-[14.5px] font-semibold tracking-[-0.01em] transition-all flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0052FF]/25"
+                        className="group w-full h-12 rounded-xl bg-[#0052FF] hover:bg-[#0045D8] text-white text-[14.5px] font-semibold tracking-[-0.01em] transition-colors shadow-[0_10px_24px_-10px_rgba(0,82,255,0.65)] flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0052FF]/25"
                       >
                         Continue to {network} Payment
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
+                        <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+                      </motion.button>
 
                       <div className="flex items-center justify-center gap-1.5 text-[12px] text-slate-400 dark:text-slate-500">
                         <Lock className="w-3.5 h-3.5 shrink-0" />
@@ -546,14 +618,24 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
 
                     {/* QR & Wallet Address */}
                     <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 p-4 flex flex-col sm:flex-row items-center gap-4">
-                      <div className="bg-white p-2.5 rounded-xl border border-slate-200/80 shrink-0">
+                      <motion.div
+                        key={activeAddress}
+                        initial={{ opacity: 0, scale: 0.92 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={SPRING_FAST}
+                        className="relative bg-white p-3 rounded-xl border border-slate-200/80 shadow-[0_8px_24px_-12px_rgba(7,11,20,0.18)] shrink-0"
+                      >
+                        <span aria-hidden="true" className="absolute top-1.5 left-1.5 w-3 h-3 border-t-2 border-l-2 border-[#0052FF]/60 rounded-tl-sm" />
+                        <span aria-hidden="true" className="absolute top-1.5 right-1.5 w-3 h-3 border-t-2 border-r-2 border-[#0052FF]/60 rounded-tr-sm" />
+                        <span aria-hidden="true" className="absolute bottom-1.5 left-1.5 w-3 h-3 border-b-2 border-l-2 border-[#0052FF]/60 rounded-bl-sm" />
+                        <span aria-hidden="true" className="absolute bottom-1.5 right-1.5 w-3 h-3 border-b-2 border-r-2 border-[#0052FF]/60 rounded-br-sm" />
                         <QRCodeSVG
                           value={activeAddress}
-                          size={132}
+                          size={128}
                           level="H"
                           includeMargin={false}
                         />
-                      </div>
+                      </motion.div>
 
                       <div className="min-w-0 flex-1 w-full space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
@@ -576,8 +658,9 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                           {activeAddress}
                         </div>
 
-                        <button
+                        <motion.button
                           type="button"
+                          whileTap={{ scale: 0.975 }}
                           onClick={handleCopyAddress}
                           className={`w-full h-9 rounded-lg text-[12.5px] font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0052FF]/40 ${
                             copiedAddr
@@ -585,18 +668,34 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                               : 'bg-[#0A0F1C] hover:bg-slate-800 dark:bg-white dark:text-[#0A0F1C] dark:hover:bg-slate-100 text-white'
                           }`}
                         >
-                          {copiedAddr ? (
-                            <>
-                              <Check className="w-3.5 h-3.5" />
-                              Address copied
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3.5 h-3.5" />
-                              Copy {network} address
-                            </>
-                          )}
-                        </button>
+                          <AnimatePresence mode="wait" initial={false}>
+                            {copiedAddr ? (
+                              <motion.span
+                                key="copied"
+                                initial={{ opacity: 0, scale: 0.85 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.85 }}
+                                transition={{ duration: 0.14 }}
+                                className="inline-flex items-center gap-1.5"
+                              >
+                                <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                                Address copied
+                              </motion.span>
+                            ) : (
+                              <motion.span
+                                key="copy"
+                                initial={{ opacity: 0, scale: 0.85 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.85 }}
+                                transition={{ duration: 0.14 }}
+                                className="inline-flex items-center gap-1.5"
+                              >
+                                <Copy className="w-3.5 h-3.5" />
+                                Copy {network} address
+                              </motion.span>
+                            )}
+                          </AnimatePresence>
+                        </motion.button>
                       </div>
                     </div>
 
@@ -666,15 +765,49 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                     className="space-y-5"
                   >
                     <div className="text-center pt-1">
-                      <div className="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
-                        <Check className="w-6 h-6 stroke-[2.5]" />
+                      <div className="relative w-14 h-14 mx-auto flex items-center justify-center">
+                        <motion.span
+                          initial={{ scale: 0.7, opacity: 0.7 }}
+                          animate={{ scale: 1.55, opacity: 0 }}
+                          transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
+                          className="absolute inset-0 rounded-full border-2 border-emerald-400/70"
+                        />
+                        <motion.div
+                          initial={{ scale: 0.6, opacity: 0 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          transition={{ type: 'spring', stiffness: 360, damping: 22 }}
+                          className="w-14 h-14 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/90 dark:border-emerald-800/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" className="w-7 h-7" aria-hidden="true">
+                            <motion.path
+                              d="M5.5 12.5l4.2 4.2 8.8-9.2"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              initial={{ pathLength: 0 }}
+                              animate={{ pathLength: 1 }}
+                              transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1], delay: 0.14 }}
+                            />
+                          </svg>
+                        </motion.div>
                       </div>
-                      <h3 className="text-[20px] font-semibold tracking-[-0.025em] text-[#0A0F1C] dark:text-white mt-3.5">
+                      <motion.h3
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.25, delay: 0.16 }}
+                        className="text-[20px] font-semibold tracking-[-0.025em] text-[#0A0F1C] dark:text-white mt-3.5"
+                      >
                         Deposit submitted
-                      </h3>
-                      <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-1 max-w-[34ch] mx-auto leading-relaxed">
+                      </motion.h3>
+                      <motion.p
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.25, delay: 0.22 }}
+                        className="text-[13px] text-slate-500 dark:text-slate-400 mt-1 max-w-[34ch] mx-auto leading-relaxed"
+                      >
                         Your {receipt.network} transfer is queued for review. Your wallet credits automatically once approved.
-                      </p>
+                      </motion.p>
                     </div>
 
                     {/* Receipt Ledger */}
