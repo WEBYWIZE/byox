@@ -97,8 +97,8 @@ const MARQUEE_ITEMS = [
   'Meta Black Hat Agency · $20',
   '1 + 3 Free Replacements',
   'FB Account + Mail · $10',
-  'FB Page Ready · $5',
-  'Standard BM · $5',
+  'FB Page Ready · $10',
+  'Standard BM · $10',
   '250 Limit BM · $20',
   '2K Verified BM · $50',
   'USDT TRC20 & BEP20 Only',
@@ -116,7 +116,7 @@ const FAQS = [
   },
   {
     q: 'Which niches and assets are supported?',
-    a: 'We support Trading, Stock market, Forex, Games, Health, and more. You can also order FB Accounts with Mail ($10), FB Pages ($5), Standard BMs ($5), 250 Limit BMs ($20), and 2K Verified BMs ($50).',
+    a: 'We support Trading, Stock market, Forex, Games, Health, and more. You can also order FB Accounts with Mail ($10), FB Pages ($10), Standard BMs ($10), 250 Limit BMs ($20), and 2K Verified BMs ($50).',
   },
   {
     q: 'Which payment methods are accepted?',
@@ -147,7 +147,7 @@ const POLICY_DOCS: Record<
       'Every $20 USDT Meta Black Hat Agency Account package includes 1 active ad account plus 3 replacement credits (4 accounts total).',
       'If an issued account becomes restricted or disabled, submit a replacement request directly from your Accounts tab.',
       'Each approved replacement deducts 1 credit from that line and provisions a fresh agency ID to your linked BM(s).',
-      'FB Assets ($5–$10) and Business Managers ($5–$50) include delivery-verification support if access fails upon handoff.',
+      'FB Assets ($10) and Business Managers ($10–$50) include delivery-verification support if access fails upon handoff.',
     ],
   },
   refund: {
@@ -358,13 +358,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         {
                           id: 'fb-page-ready',
                           title: 'FB Page',
-                          sub: '$5 · Clean ready status',
+                          sub: '$10 · Clean ready status',
                           icon: Flag,
                         },
                         {
                           id: 'meta-bm-standard',
                           title: 'Business Managers (BM)',
-                          sub: '$5 / $20 / $50 · 3 tiers',
+                          sub: '$10 / $20 / $50 · 3 tiers',
                           icon: Building2,
                         },
                       ].map((item) => {
@@ -591,13 +591,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       {
                         id: 'fb-page-ready',
                         title: 'FB Page',
-                        sub: '$5 · Clean ready',
+                        sub: '$10 · Clean ready',
                         icon: Flag,
                       },
                       {
                         id: 'meta-bm-standard',
                         title: 'Business Manager',
-                        sub: 'From $5 · 3 tiers',
+                        sub: 'From $10 · 3 tiers',
                         icon: Building2,
                       },
                     ].map((svc) => {
@@ -1002,7 +1002,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             fb_pages: {
                               heading: 'Ready-to-Launch FB Pages',
                               sub: 'Clean policy status pages transferred to your profile or BM.',
-                              statA: '$5',
+                              statA: '$10',
                               statALabel: 'Per page',
                               statB: 'Clean',
                               statBLabel: 'Zero strikes',
@@ -1013,7 +1013,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             bms: {
                               heading: 'Business Managers (BM)',
                               sub: 'Pick Standard, 250 Limit, or Verified 2K daily cap tiers.',
-                              statA: '$5–$50',
+                              statA: '$10–$50',
                               statALabel: '3 BM tiers',
                               statB: '$2,000',
                               statBLabel: 'Top daily cap',

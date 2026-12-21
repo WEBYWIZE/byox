@@ -113,9 +113,9 @@ STRICT OUTPUT RULES:
 BYOX OFFICIAL PRICING & INFO:
 - Meta Black Hat Agency Ad Account: $20 USDT per line (1 active account + 3 free replacements = 4 total accounts). Supports Trading, Stock market, Forex, Games, Health & more. Up to 3 BM IDs per line. Setup: ~10–20 min.
 - FB Account with Mail: $10 USDT (verified Facebook profile + original email access). Delivery: under 15 min.
-- FB Page: $5 USDT (clean policy status, ready to launch). Delivery: under 15 min.
+- FB Page: $10 USDT (clean policy status, ready to launch). Delivery: under 15 min.
 - Business Managers (BM):
-  * Standard BM: $5 USDT
+  * Standard BM: $10 USDT
   * 250 Limit BM ($250/day cap): $20 USDT
   * 2K Verified BM ($2,000/day cap, business-verified): $50 USDT
 - Wallet & Deposits: USDT only (TRC20 or BEP20). Minimum deposit: $100 USDT. Gateway fee: 5%. Team checks submitted TxIDs manually (~5–15 min).

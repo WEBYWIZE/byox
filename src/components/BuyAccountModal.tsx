@@ -76,7 +76,7 @@ const KIND_META: Record<
   bm: {
     label: 'Business Manager',
     title: 'Order Business Manager (BM)',
-    subtitle: 'Choose Standard BM ($5), 250 Limit BM ($20), or 2K Verified BM ($50).',
+    subtitle: 'Choose Standard BM ($10), 250 Limit BM ($20), or 2K Verified BM ($50).',
     icon: Building2,
     footerNote: 'BM invite sent to your registered email address',
   },
