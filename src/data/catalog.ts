@@ -165,7 +165,7 @@ export const NICHES = [
   'Other',
 ];
 
-export const CURRENCIES: CurrencyType[] = ['USD', 'INR', 'EUR', 'GBP', 'AED'];
+export const CURRENCIES: CurrencyType[] = ['USD'];
 
 export const TIMEZONES = [
   'Asia/Kolkata',
