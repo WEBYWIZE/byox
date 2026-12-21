@@ -341,12 +341,71 @@
     linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
 }
 
+@keyframes byoxOrbitSpin {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes byoxOrbitSpinReverse {
+  0% {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+}
+
+@keyframes byoxBeamGlide {
+  0% {
+    transform: translate3d(-35%, -10%, 0) rotate(-24deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  55% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(135%, 22%, 0) rotate(-24deg);
+    opacity: 0;
+  }
+}
+
+.animate-byox-orbit {
+  animation: byoxOrbitSpin 52s linear infinite;
+  will-change: transform;
+}
+
+.animate-byox-orbit-reverse {
+  animation: byoxOrbitSpinReverse 68s linear infinite;
+  will-change: transform;
+}
+
+.animate-byox-beam {
+  animation: byoxBeamGlide 13s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-byox-beam-delayed {
+  animation: byoxBeamGlide 17s cubic-bezier(0.22, 1, 0.36, 1) 5s infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-byox-float,
   .animate-byox-float-alt,
   .animate-byox-marquee,
   .animate-byox-ambient,
   .animate-byox-ambient-alt,
+  .animate-byox-orbit,
+  .animate-byox-orbit-reverse,
+  .animate-byox-beam,
+  .animate-byox-beam-delayed,
   .byox-shimmer,
   .byox-hero-sheen::before {
     animation: none !important;

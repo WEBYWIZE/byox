@@ -640,36 +640,154 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         onMouseLeave={handleHeroMouseLeave}
         className="relative pt-[90px] pb-10 sm:pt-[136px] sm:pb-16 lg:pt-[152px] lg:pb-24 overflow-hidden bg-white"
       >
-        {/* High-res sculptural backdrop + architectural hairline grid + drifting ambient auras */}
+        {/* Premium animated architectural backdrop + orbital radar rings + light beams + aurora mesh */}
         <motion.div
           style={{ y: artY, scale: artScale }}
           className="pointer-events-none absolute inset-0 overflow-hidden"
           aria-hidden="true"
         >
+          {/* Base luminous silk gradient canvas */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_90%_65%_at_50%_0%,#EEF4FF_0%,#F8FAFF_42%,#FFFFFF_100%)]" />
+
+          {/* Sculptural art softly blended into the canvas */}
           <img
             src={HERO_ART}
             alt=""
             referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-center opacity-50 lg:opacity-65"
+            className="w-full h-full object-cover object-center opacity-35 lg:opacity-45 mix-blend-multiply"
           />
-          {/* Balanced center radial veil for ultra-sharp centered typography */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_75%_60%_at_50%_24%,rgba(255,255,255,0.95)_0%,rgba(255,255,255,0.74)_52%,rgba(255,255,255,0.42)_100%)]" />
-          {/* Subtle architectural hairline grid */}
-          <div className="byox-canvas-grid absolute inset-0 opacity-85" />
-          {/* Compositor-only drifting atmospheric light auras */}
-          <div className="animate-byox-ambient absolute left-[8%] top-[6%] w-[260px] sm:w-[420px] h-[200px] sm:h-[300px] rounded-full bg-[#0052FF]/16 blur-[90px] sm:blur-[110px]" />
-          <div className="animate-byox-ambient-alt absolute right-[8%] top-[12%] w-[240px] sm:w-[400px] h-[180px] sm:h-[280px] rounded-full bg-[#FF5B22]/12 blur-[90px] sm:blur-[110px]" />
-          <div className="animate-byox-ambient absolute left-[38%] bottom-[16%] w-[220px] sm:w-[360px] h-[160px] sm:h-[240px] rounded-full bg-[#26A17B]/12 blur-[90px] sm:blur-[105px]" />
-          <div className="absolute inset-x-0 bottom-0 h-28 sm:h-32 bg-gradient-to-t from-white to-transparent" />
+
+          {/* Balanced center radial veil keeping headline typography razor sharp */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_68%_56%_at_50%_26%,rgba(255,255,255,0.92)_0%,rgba(255,255,255,0.62)_54%,rgba(255,255,255,0.28)_100%)]" />
+
+          {/* Fine architectural hairline grid with soft spotlight mask */}
+          <div className="byox-canvas-grid absolute inset-0 opacity-95" />
+
+          {/* Slowly rotating precision orbital halo rings with glowing nodes */}
+          <div className="animate-byox-orbit absolute left-1/2 top-[220px] sm:top-[250px] w-[420px] sm:w-[680px] h-[420px] sm:h-[680px] rounded-full border border-[#0052FF]/[0.09]">
+            <span className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[#0052FF] shadow-[0_0_16px_4px_rgba(0,82,255,0.45)]" />
+            <span className="absolute bottom-[14%] right-[8%] w-1.5 h-1.5 rounded-full bg-[#26A17B] shadow-[0_0_12px_3px_rgba(38,161,123,0.45)]" />
+          </div>
+          <div className="animate-byox-orbit-reverse absolute left-1/2 top-[220px] sm:top-[250px] w-[620px] sm:w-[980px] h-[620px] sm:h-[980px] rounded-full border border-dashed border-[#0052FF]/[0.07]">
+            <span className="absolute left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[#FF5B22]/85 shadow-[0_0_14px_3px_rgba(255,91,34,0.4)]" />
+          </div>
+          <div className="hidden sm:block absolute left-1/2 top-[250px] -translate-x-1/2 -translate-y-1/2 w-[1240px] h-[1240px] rounded-full border border-slate-300/25" />
+
+          {/* Soft diagonal light beams gliding across canvas */}
+          <div className="animate-byox-beam absolute top-0 left-0 w-[44%] h-[160px] bg-gradient-to-r from-transparent via-[#0052FF]/[0.11] to-transparent blur-2xl" />
+          <div className="animate-byox-beam-delayed absolute top-[18%] left-0 w-[38%] h-[130px] bg-gradient-to-r from-transparent via-[#26A17B]/[0.10] to-transparent blur-2xl" />
+
+          {/* Compositor-only drifting atmospheric aurora mesh orbs */}
+          <div className="animate-byox-ambient absolute left-[4%] top-[4%] w-[280px] sm:w-[480px] h-[220px] sm:h-[340px] rounded-full bg-[#0052FF]/[0.15] blur-[95px] sm:blur-[120px]" />
+          <div className="animate-byox-ambient-alt absolute right-[4%] top-[8%] w-[260px] sm:w-[440px] h-[200px] sm:h-[320px] rounded-full bg-[#FF5B22]/[0.11] blur-[95px] sm:blur-[115px]" />
+          <div className="animate-byox-ambient absolute left-[28%] top-[36%] w-[260px] sm:w-[420px] h-[200px] sm:h-[280px] rounded-full bg-[#6366F1]/[0.10] blur-[95px] sm:blur-[115px]" />
+          <div className="animate-byox-ambient-alt absolute right-[20%] bottom-[12%] w-[240px] sm:w-[400px] h-[180px] sm:h-[260px] rounded-full bg-[#26A17B]/[0.13] blur-[95px] sm:blur-[110px]" />
+
+          {/* Bottom soft transition fade into obsidian ticker */}
+          <div className="absolute inset-x-0 bottom-0 h-28 sm:h-36 bg-gradient-to-t from-white via-white/75 to-transparent" />
         </motion.div>
 
-        <div className="relative z-10 max-w-[1380px] mx-auto px-4 sm:px-6">
+        <div className="relative z-10 max-w-[1380px] mx-auto px-4 sm:px-6 rounded-[36px]">
+          {/* Subtle inner crown spotlight directly framing hero copy */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 w-[360px] sm:w-[760px] h-[240px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,82,255,0.08),transparent_70%)] blur-xl z-0"
+          />
+          {/* === Floating Animated Trust & Brand Icon Tiles (Desktop Flanking) === */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none hidden lg:block absolute inset-x-0 top-0 h-[520px] overflow-visible z-0"
+          >
+            {/* Upper-Left: Verified Protection Shield */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.72, y: 18 }}
+              animate={{ opacity: 1, scale: 1, y: [0, -10, 0], rotate: [-4, 2, -4] }}
+              transition={{
+                opacity: { duration: 0.55, delay: 0.25 },
+                scale: { type: 'spring', stiffness: 260, damping: 20, delay: 0.25 },
+                y: { duration: 5.4, repeat: Infinity, ease: 'easeInOut' },
+                rotate: { duration: 7.2, repeat: Infinity, ease: 'easeInOut' },
+              }}
+              className="absolute left-6 xl:left-14 top-14 flex items-center justify-center w-16 h-16 rounded-2xl bg-white/92 backdrop-blur-xl ring-1 ring-slate-200/80 shadow-[0_22px_48px_-14px_rgba(0,82,255,0.28)]"
+            >
+              <span className="absolute inset-0 rounded-2xl bg-[#0052FF]/10 animate-ping [animation-duration:3.4s]" />
+              <div className="relative w-11 h-11 rounded-xl bg-gradient-to-br from-[#EEF4FF] to-[#DBEAFE] text-[#0052FF] flex items-center justify-center">
+                <ShieldCheck className="w-6 h-6 stroke-[2.2]" />
+              </div>
+            </motion.div>
+
+            {/* Lower-Left: Fast Delivery Lightning */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.72, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: [0, -12, 0], rotate: [5, -2, 5] }}
+              transition={{
+                opacity: { duration: 0.55, delay: 0.42 },
+                scale: { type: 'spring', stiffness: 260, damping: 20, delay: 0.42 },
+                y: { duration: 6.1, delay: 0.5, repeat: Infinity, ease: 'easeInOut' },
+                rotate: { duration: 8, repeat: Infinity, ease: 'easeInOut' },
+              }}
+              className="absolute left-12 xl:left-28 top-[300px] flex items-center justify-center w-14 h-14 rounded-2xl bg-white/92 backdrop-blur-xl ring-1 ring-slate-200/80 shadow-[0_22px_44px_-14px_rgba(255,91,34,0.28)]"
+            >
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FFF1EB] to-[#FFE0D4] text-[#FF5B22] flex items-center justify-center">
+                <motion.span
+                  animate={{ scale: [1, 1.14, 1] }}
+                  transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+                  className="inline-flex"
+                >
+                  <Zap className="w-5 h-5 fill-[#FF5B22]/20 stroke-[2.2]" />
+                </motion.span>
+              </div>
+            </motion.div>
+
+            {/* Upper-Right: USDT Settlement Tether Tile */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.72, y: 18 }}
+              animate={{ opacity: 1, scale: 1, y: [0, -11, 0], rotate: [4, -3, 4] }}
+              transition={{
+                opacity: { duration: 0.55, delay: 0.32 },
+                scale: { type: 'spring', stiffness: 260, damping: 20, delay: 0.32 },
+                y: { duration: 5.8, delay: 0.25, repeat: Infinity, ease: 'easeInOut' },
+                rotate: { duration: 7.6, repeat: Infinity, ease: 'easeInOut' },
+              }}
+              className="absolute right-6 xl:right-14 top-16 flex items-center justify-center w-16 h-16 rounded-2xl bg-white/92 backdrop-blur-xl ring-1 ring-slate-200/80 shadow-[0_22px_48px_-14px_rgba(38,161,123,0.3)]"
+            >
+              <span className="absolute inset-0 rounded-2xl bg-[#26A17B]/10 animate-ping [animation-duration:3.8s]" />
+              <div className="relative w-11 h-11 rounded-xl bg-[#26A17B] text-white flex items-center justify-center shadow-inner">
+                <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" aria-hidden="true">
+                  <path d="M6.5 6.8h11v2.6h-4.1v2.1c2.8.15 4.9.72 4.9 1.4 0 .68-2.1 1.25-4.9 1.4v4.2h-2.8v-4.2c-2.8-.15-4.9-.72-4.9-1.4 0-.68 2.1-1.25 4.9-1.4V9.4H6.5V6.8z" fill="currentColor" />
+                  <ellipse cx="12" cy="12.9" rx="5.1" ry="1.05" stroke="#26A17B" strokeWidth="0.9" opacity="0.55" />
+                </svg>
+              </div>
+            </motion.div>
+
+            {/* Lower-Right: Private & Encrypted Lock */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.72, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: [0, -9, 0], rotate: [-5, 3, -5] }}
+              transition={{
+                opacity: { duration: 0.55, delay: 0.48 },
+                scale: { type: 'spring', stiffness: 260, damping: 20, delay: 0.48 },
+                y: { duration: 6.4, delay: 0.7, repeat: Infinity, ease: 'easeInOut' },
+                rotate: { duration: 8.4, repeat: Infinity, ease: 'easeInOut' },
+              }}
+              className="absolute right-12 xl:right-28 top-[308px] flex items-center justify-center w-14 h-14 rounded-2xl bg-[#070B14] text-white ring-1 ring-white/15 shadow-[0_24px_48px_-14px_rgba(7,11,20,0.45)]"
+            >
+              <motion.span
+                animate={{ rotate: [0, -8, 8, 0] }}
+                transition={{ duration: 4.5, repeat: Infinity, repeatDelay: 1.5, ease: 'easeInOut' }}
+                className="inline-flex"
+              >
+                <Lock className="w-5 h-5 text-[#60A5FA] stroke-[2.2]" />
+              </motion.span>
+            </motion.div>
+          </div>
+
           {/* === Centered Hero Copy & Signature Memoji === */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65, ease: EASE_OUT }}
-            className="max-w-4xl mx-auto text-center flex flex-col items-center pt-2 sm:pt-4"
+            className="relative z-10 max-w-4xl mx-auto text-center flex flex-col items-center pt-2 sm:pt-4"
           >
             {/* Animated Signature Memoji Avatar */}
             <motion.div
@@ -695,6 +813,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   className="w-full h-full object-cover object-top rounded-[22px]"
                 />
               </div>
+              {/* Animated Verified Badge */}
+              <motion.span
+                initial={{ scale: 0, rotate: -25 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 18, delay: 0.35 }}
+                aria-hidden="true"
+                className="absolute -bottom-1.5 -right-1.5 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#0052FF] text-white ring-2 ring-white shadow-[0_8px_20px_-4px_rgba(0,82,255,0.6)] flex items-center justify-center"
+              >
+                <span className="absolute inset-0 rounded-full bg-[#0052FF]/40 animate-ping [animation-duration:2.6s]" />
+                <Check className="relative w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]" />
+              </motion.span>
             </motion.div>
 
             {/* Quiet centered editorial kicker */}
@@ -704,6 +833,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               transition={{ duration: 0.5, delay: 0.08, ease: EASE_OUT }}
               className="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm font-semibold text-[#0052FF] mb-4"
             >
+              <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+              </span>
               <span>Meta Agency Infrastructure</span>
               <span aria-hidden="true" className="text-slate-300">
                 ·
@@ -775,368 +908,465 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </button>
             </motion.div>
 
-            {/* Centered Real-Business Metrics Row */}
+            {/* Centered Real-Business Metrics Row with Animated Icons */}
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.28, ease: EASE_OUT }}
-              className="grid grid-cols-3 gap-3 sm:gap-12 pt-5 sm:pt-6 border-t border-slate-200/80 max-w-[540px] w-full mx-auto"
+              className="grid grid-cols-3 gap-2.5 sm:gap-8 pt-5 sm:pt-6 border-t border-slate-200/80 max-w-[600px] w-full mx-auto"
             >
-              <div>
-                <div className="font-display font-extrabold text-lg sm:text-2xl text-[#070B14] tabular-nums">
-                  1 + 3
+              <div className="flex flex-col items-center">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <motion.span
+                    animate={{ rotate: [0, 360] }}
+                    transition={{ duration: 9, repeat: Infinity, ease: 'linear' }}
+                    aria-hidden="true"
+                    className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-[#EEF4FF] text-[#0052FF] flex items-center justify-center shrink-0"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2]" />
+                  </motion.span>
+                  <div className="font-display font-extrabold text-lg sm:text-2xl text-[#070B14] tabular-nums">
+                    1 + 3
+                  </div>
                 </div>
-                <div className="text-[10.5px] sm:text-xs text-slate-500 mt-0.5 leading-tight">
+                <div className="text-[10.5px] sm:text-xs text-slate-500 mt-1 leading-tight">
                   Active + repl.
                 </div>
               </div>
-              <div>
-                <div className="font-display font-extrabold text-lg sm:text-2xl text-[#070B14] tabular-nums">
-                  <AnimatedCounter target={4850} suffix="+" />
+              <div className="flex flex-col items-center">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <motion.span
+                    animate={{ scale: [1, 1.1, 1] }}
+                    transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+                    aria-hidden="true"
+                    className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2]" />
+                  </motion.span>
+                  <div className="font-display font-extrabold text-lg sm:text-2xl text-[#070B14] tabular-nums">
+                    <AnimatedCounter target={4850} suffix="+" />
+                  </div>
                 </div>
-                <div className="text-[10.5px] sm:text-xs text-slate-500 mt-0.5 leading-tight">
+                <div className="text-[10.5px] sm:text-xs text-slate-500 mt-1 leading-tight">
                   Assets delivered
                 </div>
               </div>
-              <div>
-                <div className="font-display font-extrabold text-lg sm:text-2xl text-[#070B14] tabular-nums">
-                  10–20m
+              <div className="flex flex-col items-center">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <motion.span
+                    animate={{ rotate: [0, -10, 10, 0] }}
+                    transition={{ duration: 2.8, repeat: Infinity, repeatDelay: 1.2, ease: 'easeInOut' }}
+                    aria-hidden="true"
+                    className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-[#FFF1EB] text-[#FF5B22] flex items-center justify-center shrink-0"
+                  >
+                    <Timer className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2]" />
+                  </motion.span>
+                  <div className="font-display font-extrabold text-lg sm:text-2xl text-[#070B14] tabular-nums">
+                    10–20m
+                  </div>
                 </div>
-                <div className="text-[10.5px] sm:text-xs text-slate-500 mt-0.5 leading-tight">
+                <div className="text-[10.5px] sm:text-xs text-slate-500 mt-1 leading-tight">
                   Avg. BM setup
                 </div>
               </div>
             </motion.div>
           </motion.div>
 
-          {/* === Centered Wide Interactive 3D Workspace Stage === */}
+          {/* === Centered Wide Interactive Obsidian Command Deck === */}
           <div className="mt-10 sm:mt-14 perspective-stage flex justify-center">
             <motion.div
-              initial={{ opacity: 0, y: 44, scale: 0.94 }}
+              initial={{ opacity: 0, y: 40, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.85, delay: 0.2, ease: EASE_OUT }}
+              transition={{ duration: 0.85, delay: 0.18, ease: EASE_OUT }}
               style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
-              className="relative w-full max-w-[920px] py-4 sm:py-6"
+              className="relative w-full max-w-[1000px] py-3 sm:py-5"
             >
+              {/* Ambient layered backlight beneath deck */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-x-6 sm:-inset-x-10 bottom-0 top-10 rounded-[40px] bg-gradient-to-r from-[#0052FF]/22 via-[#1B6BFF]/14 to-[#26A17B]/20 blur-3xl opacity-80"
+              />
+
               {/* Floating Meta 3D glass tile (top-left) */}
-              <div
-                aria-hidden="true"
-                style={{ transform: 'translateZ(50px)' }}
-                className="hidden sm:flex absolute -top-2 -left-4 z-20 w-[72px] h-[72px] rounded-2xl bg-white/95 backdrop-blur-xl shadow-[0_24px_48px_-14px_rgba(0,82,255,0.34)] items-center justify-center border border-white animate-byox-float-alt"
-              >
-                <PlatformIcon platform="Meta" className="w-10 h-10" />
-              </div>
-
-              {/* Floating Instagram 3D glass tile (top-right) */}
-              <div
-                aria-hidden="true"
-                style={{ transform: 'translateZ(58px)' }}
-                className="hidden sm:flex absolute -top-2 -right-4 z-20 w-[68px] h-[68px] rounded-2xl bg-white/95 backdrop-blur-xl shadow-[0_24px_48px_-14px_rgba(221,42,123,0.34)] items-center justify-center border border-white animate-byox-float"
-              >
-                <InstagramBadgeIcon className="w-10 h-10" />
-              </div>
-
-              {/* Floating Replacement Shield chip (bottom-left) */}
               <motion.div
                 aria-hidden="true"
-                style={{ transform: 'translateZ(44px)' }}
-                animate={{ y: [0, -6, 0] }}
-                transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut' }}
-                className="hidden lg:flex absolute -bottom-2 -left-10 z-20 items-center gap-3 px-4 py-3 rounded-2xl bg-[#070B14] text-white shadow-[0_24px_50px_-14px_rgba(7,11,20,0.55)] border border-white/10"
+                style={{ transform: 'translateZ(52px)' }}
+                animate={{ y: [0, -10, 0], rotate: [-4, 2, -4] }}
+                transition={{ duration: 6.2, repeat: Infinity, ease: 'easeInOut' }}
+                className="hidden sm:flex absolute -top-3 -left-4 z-20 w-[64px] h-[64px] rounded-2xl bg-white/95 backdrop-blur-xl shadow-[0_24px_48px_-14px_rgba(0,82,255,0.4)] items-center justify-center ring-1 ring-white"
               >
-                <div className="w-9 h-9 rounded-xl bg-[#0052FF]/25 text-[#60A5FA] flex items-center justify-center">
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="font-display text-[13px] font-bold text-white tabular-nums leading-tight">
-                    $20 · 4 Accounts Total
-                  </div>
-                  <div className="text-[11px] text-slate-300">
-                    1 active + 3 replacements
-                  </div>
-                </div>
+                <PlatformIcon platform="Meta" className="w-9 h-9" />
               </motion.div>
 
-              {/* Floating USDT Settlement chip (bottom-right) */}
+              {/* Floating Instagram 3D glass tile (bottom-right) */}
               <motion.div
                 aria-hidden="true"
-                style={{ transform: 'translateZ(44px)' }}
-                animate={{ y: [0, -7, 0] }}
+                style={{ transform: 'translateZ(54px)' }}
+                animate={{ y: [0, -9, 0], rotate: [4, -2, 4] }}
                 transition={{ duration: 5.8, delay: 0.4, repeat: Infinity, ease: 'easeInOut' }}
-                className="hidden lg:flex absolute -bottom-2 -right-10 z-20 items-center gap-3 px-4 py-3 rounded-2xl bg-[#070B14] text-white shadow-[0_24px_50px_-14px_rgba(38,161,123,0.42)] border border-white/10"
+                className="hidden sm:flex absolute -bottom-3 -right-4 z-20 w-[60px] h-[60px] rounded-2xl bg-white/95 backdrop-blur-xl shadow-[0_24px_48px_-14px_rgba(221,42,123,0.4)] items-center justify-center ring-1 ring-white"
               >
-                <div className="w-9 h-9 rounded-xl bg-[#26A17B]/25 text-emerald-300 flex items-center justify-center">
-                  <Wallet className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="font-display text-[13px] font-bold text-white tabular-nums leading-tight">
-                    TRC20 &amp; BEP20
-                  </div>
-                  <div className="text-[11px] text-slate-300">
-                    Deposit, withdraw &amp; ledger
-                  </div>
-                </div>
+                <InstagramBadgeIcon className="w-9 h-9" />
               </motion.div>
 
-              {/* Main Frosted Glass Interactive Studio Window */}
-              <div className="byox-hero-sheen relative bg-white/95 backdrop-blur-2xl rounded-[22px] sm:rounded-[28px] shadow-[0_32px_80px_-28px_rgba(7,11,20,0.3)] sm:shadow-[0_44px_100px_-28px_rgba(7,11,20,0.34)] border border-slate-200/80 overflow-hidden">
-                {/* Minimal chrome strip */}
-                <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 bg-[#F8FAFF]/95 border-b border-slate-100 flex items-center justify-between gap-2 sm:gap-3">
-                  <div className="flex items-center gap-1.5 sm:gap-2">
-                    <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-slate-200" />
-                    <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-slate-200" />
-                    <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-slate-200" />
-                  </div>
-                  <span className="hidden sm:inline font-mono text-[11px] text-slate-400 truncate">
-                    byox.app / {heroDesk.replace('_', '-')}
-                  </span>
-                  <span className="text-[10.5px] sm:text-[11px] font-semibold text-[#0052FF] whitespace-nowrap">
-                    BYOX Workspace
-                  </span>
-                </div>
+              {/* Gradient Hairline Hardware Bezel */}
+              <div className="relative rounded-[24px] sm:rounded-[30px] p-[1px] bg-gradient-to-br from-[#0052FF]/55 via-slate-600/35 to-[#26A17B]/50 shadow-[0_40px_110px_-28px_rgba(7,11,20,0.52)]">
+                <div className="byox-hero-sheen relative rounded-[23px] sm:rounded-[29px] bg-[#070B14] text-white overflow-hidden">
+                  {/* Subtle internal top-left radial glow */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#0052FF]/20 blur-[90px]"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-[#26A17B]/18 blur-[90px]"
+                  />
 
-                  <div className="grid grid-cols-12 min-h-[290px] sm:min-h-[372px]">
-                    {/* Interactive Mini Sidebar — synced to real 4 desks + wallet */}
-                    <div className="col-span-4 bg-[#F8FAFF] border-r border-slate-100 p-4 hidden sm:flex flex-col justify-between">
-                      <div>
-                        <div className="mb-5 px-1">
-                          <ByoxLogo compact />
-                        </div>
-                        <div className="space-y-1 text-xs font-medium">
-                          {(
-                            [
-                              { id: 'agency', icon: ShoppingCart, label: 'Agency accounts' },
-                              { id: 'fb_accounts', icon: UserCheck, label: 'FB accounts' },
-                              { id: 'fb_pages', icon: Flag, label: 'FB pages' },
-                              { id: 'bms', icon: Building2, label: 'Business Managers' },
-                            ] as const
-                          ).map((row) => {
-                            const active = heroDesk === row.id;
-                            return (
-                              <button
-                                key={row.id}
-                                type="button"
-                                onClick={() => setHeroDesk(row.id)}
-                                className={`relative w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
-                                  active
-                                    ? 'text-white font-semibold'
-                                    : 'text-slate-600 hover:bg-slate-200/50 hover:text-[#070B14]'
-                                }`}
-                              >
-                                {active && (
-                                  <motion.span
-                                    layoutId="heroPreviewDeskIndicator"
-                                    transition={{ type: 'spring', stiffness: 440, damping: 32 }}
-                                    className="absolute inset-0 rounded-xl bg-[#0052FF] shadow-sm"
-                                  />
-                                )}
-                                <row.icon className="relative z-10 w-3.5 h-3.5 shrink-0" />
-                                <span className="relative z-10 truncate">{row.label}</span>
-                              </button>
-                            );
-                          })}
+                  {/* Top Command Header & Animated Desk Dock */}
+                  <div className="relative z-10 px-4 sm:px-6 pt-4 pb-3.5 border-b border-white/[0.08] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5 bg-white/[0.02]">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <ByoxLogo compact dark />
+                        <span className="hidden sm:inline-block h-4 w-px bg-white/15" aria-hidden="true" />
+                        <div className="hidden sm:flex items-center gap-2 text-[11px] font-medium text-emerald-300">
+                          <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                          </span>
+                          <span>Instant Desk</span>
                         </div>
                       </div>
-
-                      <div className="pt-3 mt-3 border-t border-slate-200/70 px-2 flex items-center justify-between text-[11px] text-slate-500">
-                        <span className="inline-flex items-center gap-1.5 font-medium">
-                          <Wallet className="w-3.5 h-3.5 text-[#26A17B]" />
-                          USDT Wallet
-                        </span>
-                        <span className="font-semibold text-[#070B14]">TRC / BEP</span>
-                      </div>
+                      <span className="sm:hidden text-[10.5px] font-medium text-emerald-300 inline-flex items-center gap-1.5">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                        Live
+                      </span>
                     </div>
 
-                    {/* Interactive Desk Content Panel */}
-                    <div className="col-span-12 sm:col-span-8 p-4 sm:p-6 bg-white flex flex-col justify-between">
-                      {/* Mobile switcher */}
-                      <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-100 mb-4 sm:hidden">
-                        {(
-                          [
-                            { id: 'agency', label: 'Agency' },
-                            { id: 'fb_accounts', label: 'Profile' },
-                            { id: 'fb_pages', label: 'Page' },
-                            { id: 'bms', label: 'BM' },
-                          ] as const
-                        ).map((tab) => (
+                    {/* Horizontal Segmented Desk Switcher */}
+                    <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-white/[0.06] ring-1 ring-white/[0.08] w-full lg:w-auto">
+                      {(
+                        [
+                          { id: 'agency', icon: ShoppingCart, label: 'Agency', full: 'Agency Accounts' },
+                          { id: 'fb_accounts', icon: UserCheck, label: 'Profiles', full: 'FB Profiles' },
+                          { id: 'fb_pages', icon: Flag, label: 'Pages', full: 'FB Pages' },
+                          { id: 'bms', icon: Building2, label: 'BMs', full: 'Business Mgr' },
+                        ] as const
+                      ).map((tab) => {
+                        const active = heroDesk === tab.id;
+                        return (
                           <button
                             key={tab.id}
                             type="button"
                             onClick={() => setHeroDesk(tab.id)}
-                            className={`py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
-                              heroDesk === tab.id
-                                ? 'bg-white text-[#070B14] shadow-xs'
-                                : 'text-slate-500'
+                            className={`relative flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                              active ? 'text-white' : 'text-slate-400 hover:text-white'
                             }`}
                           >
-                            {tab.label}
+                            {active && (
+                              <motion.span
+                                layoutId="heroConsoleActiveTab"
+                                transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                                className="absolute inset-0 rounded-lg bg-gradient-to-r from-[#0052FF] to-[#1D6BFF] shadow-[0_8px_20px_-6px_rgba(0,82,255,0.65)]"
+                              />
+                            )}
+                            <tab.icon className="relative z-10 w-3.5 h-3.5 shrink-0" />
+                            <span className="relative z-10 sm:hidden">{tab.label}</span>
+                            <span className="relative z-10 hidden sm:inline">{tab.full}</span>
                           </button>
-                        ))}
-                      </div>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-                      <AnimatePresence mode="wait">
-                        {(() => {
-                          const deskMap = {
-                            agency: {
-                              heading: 'Meta Agency Ad Accounts',
-                              sub: 'High-trust accounts built for aggressive scaling · 1 + 3 repl.',
-                              statA: '$20',
-                              statALabel: '1 + 3 repl.',
-                              statB: '10–20m',
-                              statBLabel: 'BM share',
-                              statC: '3 IDs',
-                              statCLabel: 'Per line',
-                              pkgs: CATALOG_PACKAGES.filter((p) => p.id === 'meta-blackhat-agency'),
-                            },
-                            fb_accounts: {
-                              heading: 'FB Accounts with Mail',
-                              sub: 'Verified Facebook profiles delivered with original email access.',
-                              statA: '$10',
-                              statALabel: 'Per profile',
-                              statB: 'With mail',
-                              statBLabel: 'Full access',
-                              statC: '< 15m',
-                              statCLabel: 'Dispatch',
-                              pkgs: CATALOG_PACKAGES.filter((p) => p.id === 'fb-account-mail'),
-                            },
-                            fb_pages: {
-                              heading: 'Ready-to-Launch FB Pages',
-                              sub: 'Clean policy status pages transferred to your profile or BM.',
-                              statA: '$10',
-                              statALabel: 'Per page',
-                              statB: 'Clean',
-                              statBLabel: 'Zero strikes',
-                              statC: '< 15m',
-                              statCLabel: 'Transfer',
-                              pkgs: CATALOG_PACKAGES.filter((p) => p.id === 'fb-page-ready'),
-                            },
-                            bms: {
-                              heading: 'Business Managers (BM)',
-                              sub: 'Pick Standard, 250 Limit, or Verified 2K daily cap tiers.',
-                              statA: '$10–$50',
-                              statALabel: '3 BM tiers',
-                              statB: '$2,000',
-                              statBLabel: 'Top daily cap',
-                              statC: 'Email',
-                              statCLabel: 'Direct invite',
-                              pkgs: CATALOG_PACKAGES.filter((p) =>
-                                ['meta-bm-standard', 'meta-bm-250-limit', 'meta-bm-2k-verified'].includes(p.id)
-                              ),
-                            },
-                          }[heroDesk];
+                  {/* Two-Column Executive Deck Content */}
+                  <div className="relative z-10 p-4 sm:p-6">
+                    <AnimatePresence mode="wait">
+                      {(() => {
+                        const deskMap = {
+                          agency: {
+                            heading: 'Meta Agency Ad Accounts',
+                            sub: 'High-trust accounts engineered for serious scaling · 1 + 3 repl.',
+                            accent: 'from-[#0052FF]/25 to-[#1D6BFF]/10',
+                            accentDot: 'bg-[#60A5FA]',
+                            shieldTitle: '3-Replacement Shield',
+                            shieldValue: '4 Accounts Total',
+                            shieldSub: '1 active + 3 free replacement credits included',
+                            shieldPct: 100,
+                            steps: [
+                              { label: 'USDT Wallet Verified', detail: 'TRC20 / BEP20 ready' },
+                              { label: 'BM ID Assignment', detail: 'Up to 3 IDs per order' },
+                              { label: 'Account Shared Live', detail: '10–20 min dispatch' },
+                            ],
+                            stats: [
+                              { label: 'Package Price', value: '$20', tone: 'text-white' },
+                              { label: 'Avg. Dispatch', value: '10–20m', tone: 'text-[#60A5FA]' },
+                              { label: 'Included Credits', value: '1 + 3', tone: 'text-emerald-300' },
+                            ],
+                            pkgs: CATALOG_PACKAGES.filter((p) => p.id === 'meta-blackhat-agency'),
+                          },
+                          fb_accounts: {
+                            heading: 'FB Accounts with Mail',
+                            sub: 'Clean, verified Facebook profiles handed off with full email access.',
+                            accent: 'from-[#6366F1]/25 to-[#0052FF]/10',
+                            accentDot: 'bg-indigo-300',
+                            shieldTitle: 'Full Mail Handoff',
+                            shieldValue: 'Original Email',
+                            shieldSub: 'Delivered cleanly with login verification',
+                            shieldPct: 92,
+                            steps: [
+                              { label: 'Profile Health Check', detail: 'Clean active history' },
+                              { label: 'Original Mail Paired', detail: 'Full inbox recovery' },
+                              { label: 'Direct Encrypted Delivery', detail: 'Under 15 min avg.' },
+                            ],
+                            stats: [
+                              { label: 'Per Profile', value: '$10', tone: 'text-white' },
+                              { label: 'Access Type', value: 'With Mail', tone: 'text-[#60A5FA]' },
+                              { label: 'Avg. Dispatch', value: '< 15m', tone: 'text-emerald-300' },
+                            ],
+                            pkgs: CATALOG_PACKAGES.filter((p) => p.id === 'fb-account-mail'),
+                          },
+                          fb_pages: {
+                            heading: 'Ready-to-Launch FB Pages',
+                            sub: 'Zero-strike Facebook pages transferred smoothly into your BM or profile.',
+                            accent: 'from-[#FF5B22]/22 to-[#0052FF]/10',
+                            accentDot: 'bg-orange-300',
+                            shieldTitle: 'Policy Cleanliness',
+                            shieldValue: 'Zero Strikes',
+                            shieldSub: 'Pre-checked page quality before transfer',
+                            shieldPct: 96,
+                            steps: [
+                              { label: 'Page Status Audit', detail: 'Policy-clean verified' },
+                              { label: 'Admin Invite Issued', detail: 'Sent to your FB / BM' },
+                              { label: 'Transfer Confirmed', detail: 'Ready for ads' },
+                            ],
+                            stats: [
+                              { label: 'Per Page', value: '$10', tone: 'text-white' },
+                              { label: 'Quality Score', value: 'Clean', tone: 'text-[#60A5FA]' },
+                              { label: 'Avg. Transfer', value: '< 15m', tone: 'text-emerald-300' },
+                            ],
+                            pkgs: CATALOG_PACKAGES.filter((p) => p.id === 'fb-page-ready'),
+                          },
+                          bms: {
+                            heading: 'Business Managers (BM)',
+                            sub: 'Choose Standard, 250 Limit, or Verified 2K daily cap tiers.',
+                            accent: 'from-[#26A17B]/25 to-[#0052FF]/10',
+                            accentDot: 'bg-emerald-300',
+                            shieldTitle: 'Top Daily Spend Tier',
+                            shieldValue: '$2,000 / day',
+                            shieldSub: '3 verified BM tiers available on demand',
+                            shieldPct: 88,
+                            steps: [
+                              { label: 'Tier Selected', detail: 'Standard / 250 / 2K' },
+                              { label: 'Invite Link Prepared', detail: 'Sent to your email' },
+                              { label: 'Full Ownership Transfer', detail: 'Ready to share assets' },
+                            ],
+                            stats: [
+                              { label: 'Tier Range', value: '$10–$50', tone: 'text-white' },
+                              { label: 'Max Daily Cap', value: '$2,000', tone: 'text-[#60A5FA]' },
+                              { label: 'Handoff', value: 'Email', tone: 'text-emerald-300' },
+                            ],
+                            pkgs: CATALOG_PACKAGES.filter((p) =>
+                              ['meta-bm-standard', 'meta-bm-250-limit', 'meta-bm-2k-verified'].includes(p.id)
+                            ),
+                          },
+                        }[heroDesk];
 
-                          return (
-                            <motion.div
-                              key={heroDesk}
-                              initial={{ opacity: 0, y: 10 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: -8 }}
-                              transition={{ duration: 0.24, ease: EASE_OUT }}
-                              className="flex flex-col h-full justify-between"
-                            >
+                        return (
+                          <motion.div
+                            key={heroDesk}
+                            initial={{ opacity: 0, y: 12 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -10 }}
+                            transition={{ duration: 0.24, ease: EASE_OUT }}
+                            className="grid grid-cols-1 lg:grid-cols-12 gap-5"
+                          >
+                            {/* Left Column: Active Desk Header, Metrics & Real Orderable Packages */}
+                            <div className="lg:col-span-7 flex flex-col justify-between gap-4">
                               <div>
                                 <div className="flex items-start justify-between gap-3 mb-4">
                                   <div className="min-w-0">
-                                    <h2 className="font-display font-bold text-base sm:text-lg text-[#070B14] leading-snug">
+                                    <div className="flex items-center gap-2 mb-1">
+                                      <span className={`w-2 h-2 rounded-full ${deskMap.accentDot}`} />
+                                      <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                                        BYOX Verified Desk
+                                      </span>
+                                    </div>
+                                    <h2 className="font-display font-bold text-lg sm:text-xl text-white leading-snug">
                                       {deskMap.heading}
                                     </h2>
-                                    <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-relaxed">
+                                    <p className="text-xs sm:text-[13px] text-slate-400 mt-1 leading-relaxed">
                                       {deskMap.sub}
                                     </p>
                                   </div>
-                                  <span className="text-[11px] font-semibold text-emerald-700 shrink-0">
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/25 text-[11px] font-semibold shrink-0">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                                     In stock
                                   </span>
                                 </div>
 
-                                {/* Dynamic Desk Metrics */}
-                                <div className="grid grid-cols-3 gap-2 mb-4">
-                                  <div className="rounded-xl bg-[#F4F7FC] p-2.5">
-                                    <div className="font-display font-bold text-xs sm:text-sm text-[#070B14] tabular-nums">
-                                      {deskMap.statA}
-                                    </div>
-                                    <div className="text-[10px] text-slate-500 mt-0.5 truncate">
-                                      {deskMap.statALabel}
-                                    </div>
-                                  </div>
-                                  <div className="rounded-xl bg-[#F4F7FC] p-2.5">
-                                    <div className="font-display font-bold text-xs sm:text-sm text-[#0052FF] tabular-nums">
-                                      {deskMap.statB}
-                                    </div>
-                                    <div className="text-[10px] text-slate-500 mt-0.5 truncate">
-                                      {deskMap.statBLabel}
-                                    </div>
-                                  </div>
-                                  <div className="rounded-xl bg-[#F4F7FC] p-2.5">
-                                    <div className="font-display font-bold text-xs sm:text-sm text-emerald-700 tabular-nums">
-                                      {deskMap.statC}
-                                    </div>
-                                    <div className="text-[10px] text-slate-500 mt-0.5 truncate">
-                                      {deskMap.statCLabel}
-                                    </div>
-                                  </div>
+                                {/* 3 Crisp Hairline KPI Cards */}
+                                <div className="grid grid-cols-3 gap-2.5 mb-4">
+                                  {deskMap.stats.map((st, idx) => (
+                                    <motion.div
+                                      key={st.label}
+                                      initial={{ opacity: 0, y: 8 }}
+                                      animate={{ opacity: 1, y: 0 }}
+                                      transition={{ duration: 0.28, delay: idx * 0.05, ease: EASE_OUT }}
+                                      className="rounded-xl bg-white/[0.04] ring-1 ring-white/[0.08] px-3 py-2.5 text-left"
+                                    >
+                                      <div className={`font-display font-bold text-sm sm:text-base tabular-nums ${st.tone}`}>
+                                        {st.value}
+                                      </div>
+                                      <div className="text-[10.5px] text-slate-400 mt-0.5 truncate">
+                                        {st.label}
+                                      </div>
+                                    </motion.div>
+                                  ))}
                                 </div>
 
                                 {/* Real Orderable Package Rows */}
-                                <div className="space-y-2">
-                                  {deskMap.pkgs.map((pkg) => (
+                                <div className="space-y-2.5">
+                                  {deskMap.pkgs.map((pkg, idx) => (
                                     <motion.div
                                       key={pkg.id}
-                                      whileHover={{ x: 3 }}
-                                      transition={{ duration: 0.16 }}
-                                      className="flex items-center justify-between gap-2.5 p-3 rounded-xl border border-slate-100 hover:border-[#0052FF]/40 hover:bg-[#F8FAFF] transition-colors"
+                                      initial={{ opacity: 0, x: -8 }}
+                                      animate={{ opacity: 1, x: 0 }}
+                                      transition={{ duration: 0.26, delay: 0.06 + idx * 0.05, ease: EASE_OUT }}
+                                      whileHover={{ y: -1, backgroundColor: 'rgba(255,255,255,0.08)' }}
+                                      className="group flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-white/[0.045] ring-1 ring-white/[0.09] hover:ring-[#0052FF]/60 transition-all"
                                     >
-                                      <div className="flex items-center gap-2.5 min-w-0">
-                                        <div className="w-8 h-8 rounded-xl bg-[#EEF4FF] flex items-center justify-center shrink-0">
-                                          <PlatformIcon platform={pkg.platform} className="w-4 h-4" />
+                                      <div className="flex items-center gap-3 min-w-0">
+                                        <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-sm">
+                                          <PlatformIcon platform={pkg.platform} className="w-5 h-5" />
                                         </div>
                                         <div className="min-w-0">
-                                          <div className="text-xs sm:text-[13px] font-semibold text-[#070B14] truncate">
+                                          <div className="text-xs sm:text-sm font-semibold text-white truncate">
                                             {pkg.title}
                                           </div>
-                                          <div className="text-[10px] sm:text-[11px] text-slate-500 truncate">
+                                          <div className="text-[11px] text-slate-400 truncate mt-0.5">
                                             {pkg.replacements > 0
-                                              ? `1 active + ${pkg.replacements} repl.`
+                                              ? `1 active + ${pkg.replacements} free replacements`
                                               : pkg.spendTier}
                                           </div>
                                         </div>
                                       </div>
-                                      <div className="flex items-center gap-2.5 shrink-0">
-                                        <span className="font-mono font-bold text-xs sm:text-sm text-[#070B14] tabular-nums">
+                                      <div className="flex items-center gap-3 shrink-0">
+                                        <span className="font-display font-bold text-sm sm:text-base text-white tabular-nums">
                                           {formatUsd(pkg.priceUsd).replace('.00', '')}
                                         </span>
-                                        <button
+                                        <motion.button
                                           type="button"
+                                          whileHover={{ scale: 1.04 }}
+                                          whileTap={{ scale: 0.96 }}
                                           onClick={() => onSelectPackage(pkg)}
-                                          className="px-3 py-1.5 rounded-lg bg-[#070B14] text-white text-[11px] font-semibold hover:bg-[#0052FF] transition-colors whitespace-nowrap cursor-pointer"
+                                          className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-[#0052FF] hover:bg-[#1D6BFF] text-white text-xs font-semibold shadow-[0_8px_20px_-6px_rgba(0,82,255,0.7)] transition-colors whitespace-nowrap cursor-pointer"
                                         >
                                           Order
-                                        </button>
+                                          <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                                        </motion.button>
+                                      </div>
+                                    </motion.div>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Right Column: Live Delivery Pipeline & Shield Telemetry */}
+                            <div className="lg:col-span-5 flex flex-col justify-between gap-3.5">
+                              {/* Animated Replacement / Quality Shield Card */}
+                              <div className={`rounded-2xl p-4 bg-gradient-to-br ${deskMap.accent} ring-1 ring-white/[0.1]`}>
+                                <div className="flex items-center justify-between gap-2 mb-2">
+                                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-white/85">
+                                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+                                    {deskMap.shieldTitle}
+                                  </span>
+                                  <span className="font-display text-xs font-bold text-white tabular-nums">
+                                    {deskMap.shieldValue}
+                                  </span>
+                                </div>
+                                <div className="h-2 rounded-full bg-black/35 overflow-hidden">
+                                  <motion.div
+                                    initial={{ width: 0 }}
+                                    animate={{ width: `${deskMap.shieldPct}%` }}
+                                    transition={{ duration: 0.65, ease: EASE_OUT }}
+                                    className="h-full rounded-full bg-gradient-to-r from-[#0052FF] via-[#60A5FA] to-[#26A17B]"
+                                  />
+                                </div>
+                                <p className="text-[11px] text-slate-300 mt-2">
+                                  {deskMap.shieldSub}
+                                </p>
+                              </div>
+
+                              {/* Animated 3-Step Delivery Pipeline */}
+                              <div className="rounded-2xl p-4 bg-white/[0.035] ring-1 ring-white/[0.08] flex-1">
+                                <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-slate-400 mb-3">
+                                  Live Fulfillment Flow
+                                </div>
+                                <div className="space-y-3">
+                                  {deskMap.steps.map((step, idx) => (
+                                    <motion.div
+                                      key={step.label}
+                                      initial={{ opacity: 0, x: 8 }}
+                                      animate={{ opacity: 1, x: 0 }}
+                                      transition={{ duration: 0.28, delay: 0.1 + idx * 0.08, ease: EASE_OUT }}
+                                      className="flex items-start gap-3"
+                                    >
+                                      <div className="relative flex flex-col items-center shrink-0">
+                                        <span className="w-6 h-6 rounded-full bg-[#0052FF]/20 ring-1 ring-[#60A5FA]/45 text-[#60A5FA] flex items-center justify-center text-[10px] font-bold">
+                                          {idx + 1}
+                                        </span>
+                                        {idx < deskMap.steps.length - 1 && (
+                                          <span className="w-px h-4 bg-white/15 mt-1" aria-hidden="true" />
+                                        )}
+                                      </div>
+                                      <div className="min-w-0 pt-0.5">
+                                        <div className="text-xs font-semibold text-white leading-tight">
+                                          {step.label}
+                                        </div>
+                                        <div className="text-[11px] text-slate-400 mt-0.5">
+                                          {step.detail}
+                                        </div>
                                       </div>
                                     </motion.div>
                                   ))}
                                 </div>
                               </div>
 
-                              <div className="pt-3 mt-4 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-                                <span>Dedicated form · Separate tracking</span>
-                                <button
+                              {/* Compact USDT Settlement & Workspace Action */}
+                              <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-white/[0.045] ring-1 ring-white/[0.08]">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div className="w-8 h-8 rounded-lg bg-[#26A17B]/20 text-emerald-300 flex items-center justify-center shrink-0">
+                                    <Wallet className="w-4 h-4" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-semibold text-white truncate">
+                                      USDT · TRC20 &amp; BEP20
+                                    </div>
+                                    <div className="text-[10.5px] text-slate-400 truncate">
+                                      Wallet ledger included
+                                    </div>
+                                  </div>
+                                </div>
+                                <motion.button
                                   type="button"
+                                  whileHover={{ x: 2 }}
                                   onClick={() => (userProfile ? onGoToDashboard('overview') : onOpenAuth('signup'))}
-                                  className="font-semibold text-[#0052FF] hover:underline cursor-pointer"
+                                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#60A5FA] hover:text-white transition-colors whitespace-nowrap cursor-pointer"
                                 >
-                                  Open desk →
-                                </button>
+                                  Open desk
+                                  <ArrowUpRight className="w-3.5 h-3.5" />
+                                </motion.button>
                               </div>
-                            </motion.div>
-                          );
-                        })()}
-                      </AnimatePresence>
-                    </div>
+                            </div>
+                          </motion.div>
+                        );
+                      })()}
+                    </AnimatePresence>
                   </div>
                 </div>
-              </motion.div>
-            </div>
+              </div>
+            </motion.div>
+          </div>
 
           {/* 4-Pillar Capability Strip */}
           <motion.div
@@ -1190,48 +1420,117 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* === Smooth Infinite Ticker Marquee === */}
-      <div className="border-y border-slate-100 bg-[#F8FAFF] py-4 overflow-hidden">
-        <div className="animate-byox-marquee flex items-center gap-10 whitespace-nowrap">
-          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, i) => (
-            <div key={`${item}-${i}`} className="flex items-center gap-10">
-              <span className="font-display font-semibold text-sm text-slate-600 tracking-wide">
-                {item}
-              </span>
-              <span className="text-[#0052FF]/40 font-mono text-xs">/</span>
-            </div>
-          ))}
+      {/* === Premium Obsidian Executive Ticker Marquee === */}
+      <div className="relative bg-[#070B14] border-y border-white/[0.08] py-3.5 sm:py-4 overflow-hidden select-none">
+        {/* Subtle top & bottom electric accent hairlines */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#0052FF]/55 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#26A17B]/45 to-transparent"
+        />
+
+        {/* Pinned left Live Catalog anchor on desktop */}
+        <div className="hidden md:flex items-center gap-2.5 pl-6 pr-8 absolute left-0 top-0 bottom-0 z-20 bg-gradient-to-r from-[#070B14] via-[#070B14] to-transparent">
+          <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+          </span>
+          <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/90 whitespace-nowrap">
+            Live Desk
+          </span>
+          <span className="h-3.5 w-px bg-white/15 ml-1" aria-hidden="true" />
+        </div>
+
+        {/* Edge fade masks for seamless entry/exit */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 md:left-[120px] top-0 bottom-0 w-12 sm:w-20 z-10 bg-gradient-to-r from-[#070B14] to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 top-0 bottom-0 w-14 sm:w-24 z-10 bg-gradient-to-l from-[#070B14] to-transparent"
+        />
+
+        {/* Continuous smooth marquee loop */}
+        <div className="animate-byox-marquee flex items-center gap-3 sm:gap-4 whitespace-nowrap hover:[animation-play-state:paused]">
+          {(() => {
+            const tickerItems = [
+              { label: 'Meta Black Hat Agency', price: '$20', tone: 'text-[#60A5FA]', icon: ShoppingCart, iconTone: 'text-[#60A5FA] bg-[#0052FF]/15' },
+              { label: '1 + 3 Free Replacements', price: 'Shield', tone: 'text-emerald-300', icon: RefreshCw, iconTone: 'text-emerald-300 bg-emerald-500/15' },
+              { label: 'FB Account + Original Mail', price: '$10', tone: 'text-[#60A5FA]', icon: UserCheck, iconTone: 'text-indigo-300 bg-indigo-500/15' },
+              { label: 'Clean FB Page Ready', price: '$10', tone: 'text-[#60A5FA]', icon: Flag, iconTone: 'text-orange-300 bg-[#FF5B22]/15' },
+              { label: 'Standard Business Manager', price: '$10', tone: 'text-[#60A5FA]', icon: Building2, iconTone: 'text-sky-300 bg-sky-500/15' },
+              { label: '250 Daily Limit BM', price: '$20', tone: 'text-[#60A5FA]', icon: Zap, iconTone: 'text-amber-300 bg-amber-500/15' },
+              { label: '2K Verified BM', price: '$50', tone: 'text-emerald-300', icon: ShieldCheck, iconTone: 'text-emerald-300 bg-emerald-500/15' },
+              { label: 'USDT TRC20 & BEP20 Only', price: 'Instant', tone: 'text-emerald-300', icon: Wallet, iconTone: 'text-emerald-300 bg-[#26A17B]/20' },
+            ];
+            return [...tickerItems, ...tickerItems].map((item, i) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={`${item.label}-${i}`}
+                  aria-hidden={i >= tickerItems.length}
+                  className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/[0.04] ring-1 ring-white/[0.08] hover:bg-white/[0.07] hover:ring-[#0052FF]/45 transition-colors"
+                >
+                  <span className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${item.iconTone}`}>
+                    <Icon className="w-3.5 h-3.5 stroke-[2.2]" />
+                  </span>
+                  <span className="font-display font-semibold text-[12.5px] sm:text-[13px] text-white/90 tracking-[-0.01em]">
+                    {item.label}
+                  </span>
+                  <span className="h-3 w-px bg-white/15" aria-hidden="true" />
+                  <span className={`text-[12px] font-bold tabular-nums ${item.tone}`}>
+                    {item.price}
+                  </span>
+                </div>
+              );
+            });
+          })()}
         </div>
       </div>
 
       {/* === Asymmetric Bento Feature Showcase ("Why BYOX?") === */}
       <section id="why" className="py-14 sm:py-24 bg-white">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6">
+        <div className="relative max-w-[1380px] mx-auto px-4 sm:px-6">
+          {/* Subtle decorative radial accent wash */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-[520px] sm:w-[760px] h-[220px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,82,255,0.06),transparent_70%)]"
+          />
+
+          {/* Refined Editorial Header */}
           <motion.div
             initial={{ opacity: 0, y: 22 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.25 }}
             transition={{ duration: 0.6, ease: EASE_OUT }}
-            className="max-w-3xl mx-auto text-center mb-9 sm:mb-14"
+            className="relative max-w-3xl mx-auto text-center mb-10 sm:mb-14"
           >
-            <div className="text-xs font-bold tracking-[0.14em] text-[#0052FF] mb-2.5 sm:mb-3">
-              — Why BYOX? —
+            <div className="inline-flex items-center gap-3 text-[11.5px] font-bold uppercase tracking-[0.16em] text-[#0052FF] mb-3.5">
+              <span className="h-px w-7 bg-gradient-to-r from-transparent to-[#0052FF]/60" aria-hidden="true" />
+              <span>Why BYOX</span>
+              <span className="h-px w-7 bg-gradient-to-l from-transparent to-[#0052FF]/60" aria-hidden="true" />
             </div>
             <h2
-              className="font-display font-extrabold tracking-[-0.025em] text-[#070B14] leading-[1.06] mb-3.5 sm:mb-4"
-              style={{ fontSize: 'clamp(1.9rem, 3.6vw, 3.25rem)', textWrap: 'balance' }}
+              className="font-display font-extrabold tracking-[-0.03em] text-[#070B14] leading-[1.06] mb-4"
+              style={{ fontSize: 'clamp(1.95rem, 3.8vw, 3.35rem)', textWrap: 'balance' }}
             >
               Your Growth,{' '}
-              <span className="text-[#0052FF]">Our Infrastructure</span>
+              <span className="bg-gradient-to-r from-[#0052FF] via-[#1B6BFF] to-[#003ECC] bg-clip-text text-transparent">
+                Our Infrastructure
+              </span>
             </h2>
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-[600px] mx-auto">
-              Built for serious media buyers, D2C brands, and agencies. Every user gets a self-service issuance panel, wallet ledger, multi-BM management, and complete activity visibility.
+            <p className="text-sm sm:text-[16.5px] text-slate-600 leading-relaxed max-w-[610px] mx-auto">
+              Built for serious media buyers, D2C brands, and agencies. Every account comes with a self-service issuance console, USDT wallet ledger, multi-BM redundancy, and full audit visibility.
             </p>
           </motion.div>
 
-          {/* Asymmetric Bento Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
-            {/* Large Interactive Replacement Card */}
+          {/* Asymmetric Executive Bento Grid */}
+          <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+            {/* Large Interactive 1 + 3 Replacement Shield Card */}
             <motion.div
               onMouseMove={handleCardSpotlight}
               initial={{ opacity: 0, y: 20 }}
@@ -1239,113 +1538,284 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.55, ease: EASE_OUT }}
               whileHover={{ y: -3 }}
-              className="byox-spotlight lg:col-span-7 rounded-3xl bg-[#F8FAFF] border border-slate-200/80 p-5 sm:p-8 flex flex-col justify-between sm:min-h-[300px] transition-shadow hover:shadow-[0_24px_60px_-28px_rgba(0,82,255,0.18)]"
+              className="byox-spotlight lg:col-span-7 relative rounded-[28px] bg-gradient-to-br from-[#F8FAFF] via-white to-[#EEF4FF]/65 ring-1 ring-slate-200/85 p-5 sm:p-8 flex flex-col justify-between sm:min-h-[340px] shadow-[0_18px_48px_-30px_rgba(7,11,20,0.16)] hover:shadow-[0_28px_68px_-28px_rgba(0,82,255,0.22)] transition-shadow overflow-hidden"
             >
-              <div>
-                <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#0052FF] text-white flex items-center justify-center mb-4 sm:mb-5">
-                  <RefreshCw className="w-5 h-5" />
-                </div>
-                <h3 className="font-display font-bold text-xl sm:text-2xl text-[#070B14] mb-2">
-                  1 Account + 3 Replacements Included
-                </h3>
-                <p className="text-sm text-slate-600 max-w-[520px] leading-relaxed">
-                  Never lose momentum running Trading, Forex, Stock market, Games, or Health campaigns. Trigger a fast replacement inside your dashboard and track all 3 credits live.
-                </p>
-              </div>
+              {/* Architectural subtle grid accent */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 right-0 w-64 h-64 bg-[linear-gradient(to_right,rgba(0,82,255,0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(0,82,255,0.045)_1px,transparent_1px)] bg-[size:28px_28px] [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_72%)]"
+              />
 
-              {/* Interactive live mini demo */}
-              <div className="mt-5 sm:mt-7 p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-                <div className="flex items-center gap-3">
-                  <PlatformIcon platform="Meta" className="w-7 h-7 shrink-0" />
-                  <div className="min-w-0">
-                    <div className="font-mono text-xs font-bold text-[#070B14] truncate">
-                      {demoReplaced ? 'ACT-BH-904218 (Replaced)' : 'ACT-BH-482105'}
+              <div className="relative z-10">
+                <div className="flex items-start justify-between gap-4 mb-5">
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-[#0052FF] to-[#003ECC] text-white flex items-center justify-center shadow-[0_12px_28px_-10px_rgba(0,82,255,0.65)]">
+                    <RefreshCw className="w-5 h-5 stroke-[2.2]" />
+                  </div>
+                  <div className="text-right">
+                    <div className="font-display font-extrabold text-xl sm:text-2xl text-[#070B14] tabular-nums leading-none">
+                      4 Accounts
                     </div>
-                    <div className="text-xs text-slate-500">
-                      {demoReplaced ? 'Active · 2 replacements left' : 'Flagged · 3 replacements left'}
+                    <div className="text-[11px] font-semibold text-[#0052FF] mt-1">
+                      Per $20 Agency Line
                     </div>
                   </div>
                 </div>
-                <button
+
+                <h3 className="font-display font-bold text-xl sm:text-[26px] text-[#070B14] tracking-[-0.02em] mb-2">
+                  1 Account + 3 Replacements Included
+                </h3>
+                <p className="text-sm text-slate-600 max-w-[540px] leading-relaxed">
+                  Never lose campaign momentum in Trading, Forex, Stock market, Games, or Health. Trigger a replacement inside your dashboard and watch every credit update live.
+                </p>
+
+                {/* Interactive 4-Slot Credit Timeline */}
+                <div className="mt-5 grid grid-cols-4 gap-2 sm:gap-2.5">
+                  {[
+                    {
+                      slot: '01',
+                      label: 'Primary',
+                      state: demoReplaced ? 'replaced' : 'flagged',
+                      statusText: demoReplaced ? 'Replaced' : 'Flagged',
+                    },
+                    {
+                      slot: '02',
+                      label: 'Credit 1',
+                      state: demoReplaced ? 'active' : 'ready',
+                      statusText: demoReplaced ? 'Active' : 'Ready',
+                    },
+                    {
+                      slot: '03',
+                      label: 'Credit 2',
+                      state: 'ready',
+                      statusText: 'Ready',
+                    },
+                    {
+                      slot: '04',
+                      label: 'Credit 3',
+                      state: 'ready',
+                      statusText: 'Ready',
+                    },
+                  ].map((item) => {
+                    const cls =
+                      item.state === 'active'
+                        ? 'bg-emerald-50 ring-emerald-300/80 text-emerald-800'
+                        : item.state === 'flagged'
+                          ? 'bg-amber-50/90 ring-amber-300/75 text-amber-800'
+                          : item.state === 'replaced'
+                            ? 'bg-slate-100 ring-slate-200 text-slate-500'
+                            : 'bg-white ring-slate-200/85 text-slate-700';
+                    const dotCls =
+                      item.state === 'active'
+                        ? 'bg-emerald-500'
+                        : item.state === 'flagged'
+                          ? 'bg-amber-500'
+                          : item.state === 'replaced'
+                            ? 'bg-slate-400'
+                            : 'bg-[#0052FF]/45';
+                    return (
+                      <motion.div
+                        key={item.slot}
+                        layout
+                        transition={{ duration: 0.28, ease: EASE_OUT }}
+                        className={`rounded-xl ring-1 px-2.5 py-2.5 transition-colors ${cls}`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-mono text-[10px] font-semibold opacity-70">
+                            #{item.slot}
+                          </span>
+                          <span className={`w-1.5 h-1.5 rounded-full ${dotCls}`} />
+                        </div>
+                        <div className="text-[11px] font-bold truncate mt-1">
+                          {item.statusText}
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Interactive live mini demo bar */}
+              <div className="relative z-10 mt-5 sm:mt-6 p-3.5 sm:p-4 rounded-2xl bg-white ring-1 ring-slate-200/90 shadow-[0_8px_24px_-16px_rgba(7,11,20,0.16)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#EEF4FF] flex items-center justify-center shrink-0">
+                    <PlatformIcon platform="Meta" className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={demoReplaced ? 'replaced' : 'original'}
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.18 }}
+                      >
+                        <div className="font-mono text-xs sm:text-[13px] font-bold text-[#070B14] truncate">
+                          {demoReplaced ? 'ACT-BH-904218 · Live' : 'ACT-BH-482105 · Flagged'}
+                        </div>
+                        <div className="text-[11.5px] text-slate-500">
+                          {demoReplaced
+                            ? 'Fresh agency account issued · 2 credits left'
+                            : 'Click to simulate instant replacement · 3 credits left'}
+                        </div>
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
+                </div>
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
                   onClick={() => setDemoReplaced((v) => !v)}
-                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-[#070B14] hover:bg-[#0052FF] text-white text-xs font-semibold transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#070B14] hover:bg-[#0052FF] text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shadow-sm"
                 >
+                  <RefreshCw className={`w-3.5 h-3.5 transition-transform duration-300 ${demoReplaced ? 'rotate-180' : ''}`} />
                   {demoReplaced ? 'Reset Demo' : 'Test Replacement'}
-                </button>
+                </motion.button>
               </div>
             </motion.div>
 
-            {/* Right Stack Card 1 */}
+            {/* Right Dark Obsidian Multi-BM Redundancy Vault */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.55, delay: 0.08, ease: EASE_OUT }}
-              className="lg:col-span-5 rounded-3xl bg-[#070B14] text-white p-5 sm:p-8 flex flex-col justify-between sm:min-h-[300px] relative overflow-hidden"
+              whileHover={{ y: -3 }}
+              className="lg:col-span-5 rounded-[28px] bg-[#070B14] text-white p-5 sm:p-8 flex flex-col justify-between sm:min-h-[340px] relative overflow-hidden ring-1 ring-white/10 shadow-[0_28px_68px_-28px_rgba(7,11,20,0.48)]"
             >
               <img
                 src={DARK_WAVE_ART}
                 alt=""
                 referrerPolicy="no-referrer"
-                className="absolute inset-0 w-full h-full object-cover opacity-55"
+                className="absolute inset-0 w-full h-full object-cover opacity-40"
               />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070B14] via-[#070B14]/70 to-[#0052FF]/12"
+              />
+
               <div className="relative z-10">
-                <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/10 backdrop-blur text-white flex items-center justify-center mb-4 sm:mb-5">
-                  <Layers className="w-5 h-5" />
+                <div className="flex items-start justify-between gap-3 mb-5">
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white/10 backdrop-blur-md ring-1 ring-white/15 text-[#60A5FA] flex items-center justify-center">
+                    <Layers className="w-5 h-5 stroke-[2.2]" />
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300">
+                    <span className="relative flex h-2 w-2" aria-hidden="true">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                    </span>
+                    Redundant Sync
+                  </span>
                 </div>
-                <h3 className="font-display font-bold text-xl sm:text-2xl mb-2">
+
+                <h3 className="font-display font-bold text-xl sm:text-[26px] tracking-[-0.02em] mb-2">
                   Up to 3 Business Manager IDs
                 </h3>
                 <p className="text-sm text-slate-300 leading-relaxed">
-                  Share every issued agency account across your primary BM and two backup portfolios for instant team redundancy.
+                  Share every issued agency account across your primary BM and two backup portfolios for zero-downtime team scaling.
                 </p>
               </div>
-              <div className="relative z-10 mt-5 sm:mt-6 grid grid-cols-3 gap-1.5 sm:gap-2 font-medium text-[10.5px] sm:text-[11px]">
-                <div className="rounded-xl bg-white/10 backdrop-blur border border-white/15 px-1.5 py-2.5 text-center">
-                  BM 1 · Main
-                </div>
-                <div className="rounded-xl bg-white/10 backdrop-blur border border-white/15 px-1.5 py-2.5 text-center">
-                  BM 2 · Backup
-                </div>
-                <div className="rounded-xl bg-white/10 backdrop-blur border border-white/15 px-1.5 py-2.5 text-center">
-                  BM 3 · Team
-                </div>
+
+              {/* Connected BM Node Stack */}
+              <div className="relative z-10 mt-6 space-y-2.5">
+                {[
+                  { tag: 'BM 01', role: 'Primary Portfolio', mask: '840•••91', status: 'Synced' },
+                  { tag: 'BM 02', role: 'Backup Redundancy', mask: '619•••42', status: 'Standby' },
+                  { tag: 'BM 03', role: 'Team Scale Access', mask: '305•••78', status: 'Linked' },
+                ].map((bm, idx) => (
+                  <motion.div
+                    key={bm.tag}
+                    whileHover={{ x: 4, backgroundColor: 'rgba(255,255,255,0.1)' }}
+                    transition={{ duration: 0.16 }}
+                    className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-white/[0.06] backdrop-blur-md ring-1 ring-white/[0.12] transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="font-mono text-[10.5px] font-bold text-[#60A5FA] bg-[#0052FF]/20 ring-1 ring-[#60A5FA]/30 px-2 py-0.5 rounded-md shrink-0">
+                        {bm.tag}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-white truncate">
+                          {bm.role}
+                        </div>
+                        <div className="font-mono text-[10.5px] text-slate-400">
+                          ID · {bm.mask}
+                        </div>
+                      </div>
+                    </div>
+                    <span className={`inline-flex items-center gap-1.5 text-[10.5px] font-semibold shrink-0 ${idx === 0 ? 'text-emerald-300' : 'text-slate-300'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${idx === 0 ? 'bg-emerald-400' : 'bg-[#60A5FA]'}`} />
+                      {bm.status}
+                    </span>
+                  </motion.div>
+                ))}
               </div>
             </motion.div>
 
-            {/* Bottom 3-step editorial row */}
+            {/* Bottom 3-Step Executive Process Row */}
             {[
               {
-                num: '01.',
+                num: '01',
+                icon: UserCheck,
+                iconBg: 'bg-[#EEF4FF] text-[#0052FF]',
                 title: 'Sign up with Email or Google',
-                desc: 'Create your private BYOX workspace and authenticate securely in seconds.',
+                desc: 'Create your private BYOX workspace and authenticate securely in seconds with encrypted session access.',
+                meta: 'Instant Workspace',
               },
               {
-                num: '02.',
+                num: '02',
+                icon: Wallet,
+                iconBg: 'bg-emerald-50 text-emerald-600',
                 title: 'Fund wallet & configure accounts',
                 desc: 'Deposit USDT on TRC20 or BEP20, submit your TxID for verification, then choose your niche and BM IDs.',
+                meta: 'TRC20 · BEP20 Verified',
               },
               {
-                num: '03.',
+                num: '03',
+                icon: ShieldCheck,
+                iconBg: 'bg-[#FFF1EB] text-[#FF5B22]',
                 title: 'Manage users & track every action',
-                desc: 'Every login, wallet entry, account order, and admin approval lands in your exportable audit log.',
+                desc: 'Every login, wallet entry, account order, and admin approval lands cleanly in your exportable audit log.',
+                meta: 'Full Audit History',
               },
-            ].map((step, i) => (
-              <motion.div
-                key={step.num}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.5, delay: i * 0.08, ease: EASE_OUT }}
-                className="lg:col-span-4 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 hover:border-[#0052FF]/40 transition-colors"
-              >
-                <div className="font-mono text-sm font-bold text-[#0052FF] mb-2 sm:mb-3">{step.num}</div>
-                <h4 className="font-display font-bold text-base sm:text-lg text-[#070B14] mb-1.5">
-                  {step.title}
-                </h4>
-                <p className="text-sm text-slate-600 leading-relaxed">{step.desc}</p>
-              </motion.div>
-            ))}
+            ].map((step, i) => {
+              const Icon = step.icon;
+              return (
+                <motion.div
+                  key={step.num}
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.5, delay: i * 0.08, ease: EASE_OUT }}
+                  whileHover={{ y: -3 }}
+                  className="group lg:col-span-4 relative rounded-2xl bg-[#F8FAFF]/80 hover:bg-white ring-1 ring-slate-200/80 hover:ring-[#0052FF]/45 p-5 sm:p-6 flex flex-col justify-between transition-all shadow-[0_10px_30px_-24px_rgba(7,11,20,0.14)] hover:shadow-[0_22px_48px_-24px_rgba(0,82,255,0.2)]"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-3 mb-4">
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${step.iconBg}`}>
+                        <Icon className="w-5 h-5 stroke-[2.1]" />
+                      </div>
+                      <span className="font-display font-extrabold text-2xl text-slate-200 group-hover:text-[#0052FF]/35 transition-colors tabular-nums leading-none">
+                        {step.num}
+                      </span>
+                    </div>
+                    <h4 className="font-display font-bold text-base sm:text-[18px] text-[#070B14] tracking-[-0.015em] mb-2">
+                      {step.title}
+                    </h4>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                      {step.desc}
+                    </p>
+                  </div>
+
+                  <div className="mt-5 pt-3.5 border-t border-slate-200/70 flex items-center justify-between text-[11.5px] font-semibold">
+                    <span className="text-slate-500">{step.meta}</span>
+                    <span className="inline-flex items-center gap-1 text-[#0052FF]">
+                      Step {step.num}
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                  </div>
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       </section>
