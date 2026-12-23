@@ -144,6 +144,12 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
   const [agreed, setAgreed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [confirmedOrder, setConfirmedOrder] = useState<{
+    kind: Exclude<OrderFormKind, 'agency'>;
+    pkgTitle: string;
+    qty: number;
+    totalUsd: number;
+  } | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -154,6 +160,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
     setContactEmail((prev) => prev || profile.email || '');
     setQuantity(1);
     setError('');
+    setConfirmedOrder(null);
   }, [initialPackage, open, profile.displayName, profile.email]);
 
   useEffect(() => {
@@ -335,12 +342,26 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
         items,
       });
 
+      const isAssetOrder =
+        formKind === 'fb_page' || formKind === 'fb_profile' || formKind === 'bm';
+
       onSuccess(
-        `Order placed: ${quantity} × ${activePkg.title}!`,
+        isAssetOrder
+          ? 'Thank you for trusting BYOX! Your order is ready to be shown here.'
+          : `Order placed: ${quantity} × ${activePkg.title}!`,
         res.newWalletInr,
         res.newWalletUsd,
         res.accountsCount
       );
+
+      if (isAssetOrder) {
+        setConfirmedOrder({
+          kind: formKind,
+          pkgTitle: activePkg.title,
+          qty: quantity,
+          totalUsd: totalCostUsd,
+        });
+      }
 
       setClientName('');
       setNiche('');
@@ -351,7 +372,9 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
       setBmRegisteredEmail('');
       setQuantity(1);
       setAgreed(false);
-      onClose();
+      if (!isAssetOrder) {
+        onClose();
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message.slice(0, 140) : 'Failed to place order.'
@@ -392,7 +415,114 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
             className="relative z-10 w-full max-w-[1040px] max-h-[94dvh] overflow-y-auto overscroll-contain bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-[24px] sm:rounded-[28px] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.55)] grid grid-cols-1 lg:grid-cols-12"
           >
-            {/* Left Dedicated Form Column */}
+            {/* Left Column: Animated Confirmation OR Dedicated Form */}
+            {confirmedOrder ? (
+              <motion.div
+                key="asset-order-confirmed"
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                className="lg:col-span-8 p-7 sm:p-10 flex flex-col items-center justify-center text-center min-h-[420px]"
+              >
+                <div className="relative mb-6 flex items-center justify-center">
+                  <motion.span
+                    initial={{ scale: 0.6, opacity: 0.7 }}
+                    animate={{ scale: 1.55, opacity: 0 }}
+                    transition={{ duration: 1.6, repeat: Infinity, ease: 'easeOut' }}
+                    aria-hidden="true"
+                    className="absolute w-20 h-20 rounded-full bg-emerald-400/40"
+                  />
+                  <motion.div
+                    initial={{ scale: 0.7, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: 'spring', stiffness: 360, damping: 22 }}
+                    className="relative w-20 h-20 rounded-full bg-emerald-50 dark:bg-emerald-500/15 ring-2 ring-emerald-400/50 flex items-center justify-center shadow-[0_18px_40px_-12px_rgba(16,185,129,0.45)]"
+                  >
+                    <svg viewBox="0 0 36 36" className="w-10 h-10 text-emerald-600 dark:text-emerald-400" fill="none">
+                      <motion.path
+                        d="M9 18.5l6 6 12-13"
+                        stroke="currentColor"
+                        strokeWidth="3.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        initial={{ pathLength: 0 }}
+                        animate={{ pathLength: 1 }}
+                        transition={{ duration: 0.55, delay: 0.15, ease: 'easeOut' }}
+                      />
+                    </svg>
+                  </motion.div>
+                </div>
+
+                <motion.h2
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: 0.2 }}
+                  className="font-display font-extrabold text-2xl sm:text-3xl text-[#070B14] dark:text-white tracking-tight"
+                >
+                  Thank you for trusting BYOX
+                </motion.h2>
+                <motion.p
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: 0.28 }}
+                  className="text-sm sm:text-base font-medium text-emerald-700 dark:text-emerald-300 mt-2"
+                >
+                  Your order is ready to be shown here.
+                </motion.p>
+                <motion.p
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: 0.34 }}
+                  className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mt-2 leading-relaxed"
+                >
+                  {confirmedOrder.kind === 'fb_profile'
+                    ? 'Our team has received your details and will provide your ID & password when you claim it.'
+                    : confirmedOrder.kind === 'fb_page'
+                      ? 'Our team has received your page details and will update your status live right here.'
+                      : 'Our team has received your Business Manager request and will share your invite update live right here.'}
+                </motion.p>
+
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: 0.4 }}
+                  className="mt-6 w-full max-w-sm rounded-2xl bg-[#F4F7FC] dark:bg-slate-800/70 ring-1 ring-slate-200/80 dark:ring-slate-700 p-4 flex items-center justify-between text-sm"
+                >
+                  <div className="text-left min-w-0">
+                    <div className="font-bold text-[#070B14] dark:text-white truncate">
+                      {confirmedOrder.pkgTitle}
+                    </div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                      Quantity: {confirmedOrder.qty}
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0 ml-3">
+                    <div className="text-[10.5px] uppercase tracking-wider text-slate-400 font-semibold">
+                      Paid
+                    </div>
+                    <div className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      {formatUsd(confirmedOrder.totalUsd)}
+                    </div>
+                  </div>
+                </motion.div>
+
+                <motion.button
+                  type="button"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: 0.46 }}
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => {
+                    setConfirmedOrder(null);
+                    onClose();
+                  }}
+                  className="mt-6 px-7 py-3 rounded-xl bg-[#0052FF] hover:bg-[#003ECC] text-white text-sm font-semibold shadow-[0_14px_30px_-10px_rgba(0,82,255,0.6)] transition-colors cursor-pointer"
+                >
+                  View My Order
+                </motion.button>
+              </motion.div>
+            ) : (
             <form onSubmit={handleSubmit} className="lg:col-span-8 p-5 sm:p-8 space-y-5">
               {/* Header */}
               <div className="flex items-start justify-between gap-4">
@@ -973,6 +1103,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                 </button>
               </div>
             </form>
+            )}
 
             {/* Right Live Preview Column */}
             <div className="lg:col-span-4 relative bg-[#070B14] text-white p-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] sm:p-7 flex flex-col justify-between overflow-hidden lg:rounded-r-[28px]">

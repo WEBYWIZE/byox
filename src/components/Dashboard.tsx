@@ -162,6 +162,74 @@ function classifyOrderType(acc: AgencyAdAccount): ServiceSectionKey {
   return 'accounts';
 }
 
+function getAssetDetailRows(acc: AgencyAdAccount): { label: string; value: string }[] {
+  const kind = classifyOrderType(acc);
+  const rows: { label: string; value: string }[] = [];
+  const rawWa = acc.niche?.startsWith('WA:') ? acc.niche.replace(/^WA:\s*/i, '').trim() : '';
+
+  if (kind === 'fb_accounts') {
+    acc.bmIds.forEach((val, idx) => {
+      const label = val.includes('@')
+        ? 'Contact Email'
+        : /\d{6,}/.test(val)
+          ? 'WhatsApp'
+          : `Detail ${idx + 1}`;
+      rows.push({ label, value: val });
+    });
+  } else if (kind === 'fb_pages') {
+    const labels = ['FB Registered Email', 'FB Profile Link', 'Contact Email'];
+    acc.bmIds.forEach((val, idx) => {
+      rows.push({ label: labels[idx] || `Detail ${idx + 1}`, value: val });
+    });
+  } else if (kind === 'bms') {
+    const labels = ['BM Registered Email', 'Contact Email', 'WhatsApp'];
+    acc.bmIds.forEach((val, idx) => {
+      rows.push({ label: labels[idx] || `Detail ${idx + 1}`, value: val });
+    });
+  } else {
+    acc.bmIds.forEach((val, idx) => {
+      rows.push({ label: `BM ID ${idx + 1}`, value: val });
+    });
+  }
+
+  if (rawWa && !rows.some((r) => r.value.replace(/\s+/g, '') === rawWa.replace(/\s+/g, ''))) {
+    rows.push({ label: 'WhatsApp', value: rawWa });
+  }
+  return rows;
+}
+
+function getAssetUpdatePresets(kind: ServiceSectionKey): string[] {
+  if (kind === 'fb_accounts') {
+    return [
+      'ID & Pass sent on WhatsApp',
+      'ID & Pass sent to your email',
+      'Ready to claim in Support',
+    ];
+  }
+  if (kind === 'fb_pages') {
+    return [
+      'Page invite sent to your FB',
+      'Page transfer completed',
+      'Ready — check FB notifications',
+    ];
+  }
+  return [
+    'BM invite sent to your email',
+    'BM ownership transfer ready',
+    'Delivered — check email inbox',
+  ];
+}
+
+function getAssetClientHint(kind: ServiceSectionKey): string {
+  if (kind === 'fb_accounts') {
+    return 'We will provide your ID & password when you claim it.';
+  }
+  if (kind === 'fb_pages') {
+    return 'Our team will transfer your page and post the live update here.';
+  }
+  return 'Our team will send your BM invite and post the live update here.';
+}
+
 interface DashboardProps {
   profile: UserProfile;
   adAccounts: AgencyAdAccount[];
@@ -262,6 +330,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [busyId, setBusyId] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [bmDetailAccount, setBmDetailAccount] = useState<AgencyAdAccount | null>(null);
+  const [fulfillAccount, setFulfillAccount] = useState<AgencyAdAccount | null>(null);
+  const [fulfillNote, setFulfillNote] = useState('');
+  const [fulfillSaving, setFulfillSaving] = useState(false);
   const [showProfileEdit, setShowProfileEdit] = useState(false);
   const [editName, setEditName] = useState(profile.displayName);
 
@@ -608,21 +679,52 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const handleAdminAccountAction = async (
     account: AgencyAdAccount,
-    action: 'activate' | 'replace' | 'suspend'
+    action: 'activate' | 'replace' | 'suspend' | 'update',
+    customNote?: string
   ) => {
     setBusyId(account.id);
     try {
-      await adminUpdateAdAccount(profile, account, action);
+      await adminUpdateAdAccount(profile, account, action, customNote);
       await onRefresh();
       onNotify(
         action === 'activate'
-          ? `${account.accountName} activated.`
-          : action === 'replace'
-            ? `Replacement issued for ${account.accountName}.`
-            : `${account.accountName} suspended.`
+          ? `${account.accountName} approved & updated.`
+          : action === 'update'
+            ? `Update sent to ${account.clientName}.`
+            : action === 'replace'
+              ? `Replacement issued for ${account.accountName}.`
+              : `${account.accountName} suspended.`
       );
     } finally {
       setBusyId('');
+    }
+  };
+
+  const openFulfillModal = (account: AgencyAdAccount) => {
+    setFulfillAccount(account);
+    setFulfillNote(account.externalAccountId || '');
+  };
+
+  const handleSaveFulfillment = async (approve: boolean) => {
+    if (!fulfillAccount) return;
+    setFulfillSaving(true);
+    try {
+      await adminUpdateAdAccount(
+        profile,
+        fulfillAccount,
+        approve ? 'activate' : 'update',
+        fulfillNote
+      );
+      await onRefresh();
+      onNotify(
+        approve
+          ? `Issued & sent update for ${fulfillAccount.accountName}.`
+          : `Delivery update saved for ${fulfillAccount.accountName}.`
+      );
+      setFulfillAccount(null);
+      setFulfillNote('');
+    } finally {
+      setFulfillSaving(false);
     }
   };
 
@@ -2099,80 +2201,300 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             </motion.div>
                           ) : (
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                              {filteredDeskOrders.map((acc) => {
+                              {filteredDeskOrders.map((acc, cardIdx) => {
                                 const st = STATUS_STYLE[acc.status];
+                                const kind = classifyOrderType(acc);
+                                const detailRows = getAssetDetailRows(acc);
+                                const hasUpdate = Boolean(acc.externalAccountId?.trim());
+                                const isAssetCard =
+                                  kind === 'fb_accounts' || kind === 'fb_pages' || kind === 'bms';
+
+                                const badgeLabel =
+                                  isAssetCard && !isAdmin && acc.status !== 'suspended'
+                                    ? hasUpdate && acc.status === 'active'
+                                      ? 'Updated'
+                                      : 'Ready'
+                                    : st.label;
+                                const badgeCls =
+                                  isAssetCard && !isAdmin && acc.status !== 'suspended'
+                                    ? hasUpdate && acc.status === 'active'
+                                      ? 'bg-[#EEF4FF] text-[#0052FF] dark:bg-[#0052FF]/20 dark:text-blue-300'
+                                      : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                    : st.cls;
+
                                 return (
                                   <motion.div
                                     key={acc.id}
                                     onMouseMove={handleSpotlightMove}
-                                    initial={{ opacity: 0, y: 12 }}
-                                    animate={{ opacity: 1, y: 0 }}
+                                    initial={{ opacity: 0, y: 16, scale: 0.98 }}
+                                    animate={{ opacity: 1, y: 0, scale: 1 }}
                                     whileHover={{ y: -4 }}
-                                    transition={{ duration: 0.2 }}
-                                    className="byox-spotlight bg-white dark:bg-[#0B101B] border border-slate-200/80 dark:border-slate-800 hover:border-[#0052FF]/45 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-xs hover:shadow-[0_22px_48px_-24px_rgba(0,82,255,0.28)] transition-all"
+                                    transition={{
+                                      duration: 0.34,
+                                      delay: Math.min(cardIdx * 0.05, 0.25),
+                                      ease: [0.16, 1, 0.3, 1],
+                                    }}
+                                    className="byox-spotlight bg-white dark:bg-[#0B101B] border border-slate-200/80 dark:border-slate-800 hover:border-[#0052FF]/45 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-xs hover:shadow-[0_24px_52px_-24px_rgba(0,82,255,0.26)] transition-all"
                                   >
+                                    {/* Top Header */}
                                     <div className="flex items-start justify-between gap-3">
                                       <div className="min-w-0">
-                                        <div className="font-display font-bold text-base truncate">
+                                        <div className="font-display font-bold text-base text-[#070B14] dark:text-white truncate">
                                           {acc.accountName}
                                         </div>
-                                        <div className="text-xs text-slate-500 truncate">
+                                        <div className="text-xs text-slate-500 truncate mt-0.5">
                                           {acc.planLabel} · {acc.clientName}
                                         </div>
                                       </div>
                                       <span
-                                        className={`px-2.5 py-1 rounded-md text-[11px] font-semibold shrink-0 ${st.cls}`}
+                                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold shrink-0 ${badgeCls}`}
                                       >
-                                        {st.label}
+                                        {acc.status === 'pending' && isAdmin && (
+                                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                                        )}
+                                        {!isAdmin && isAssetCard && acc.status !== 'suspended' && (
+                                          <span className="relative flex h-1.5 w-1.5">
+                                            <span
+                                              className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                                                hasUpdate && acc.status === 'active'
+                                                  ? 'bg-[#0052FF]'
+                                                  : 'bg-emerald-500'
+                                              }`}
+                                            />
+                                            <span
+                                              className={`relative inline-flex rounded-full h-1.5 w-1.5 ${
+                                                hasUpdate && acc.status === 'active'
+                                                  ? 'bg-[#0052FF]'
+                                                  : 'bg-emerald-500'
+                                              }`}
+                                            />
+                                          </span>
+                                        )}
+                                        {badgeLabel}
                                       </span>
                                     </div>
 
-                                    <div className="rounded-xl bg-[#F4F7FC] dark:bg-slate-800/70 p-3 flex items-center justify-between gap-2 text-xs">
-                                      <div className="min-w-0">
-                                        <div className="text-slate-400 text-[10px]">Order ID</div>
-                                        <button
-                                          onClick={() =>
-                                            acc.externalAccountId && handleCopy(acc.externalAccountId)
-                                          }
-                                          className="font-mono font-semibold text-[#070B14] dark:text-white mt-0.5 inline-flex items-center gap-1 cursor-pointer truncate max-w-full"
-                                        >
-                                          <span className="truncate">
-                                            {acc.externalAccountId || 'Pending'}
-                                          </span>
-                                          {acc.externalAccountId &&
-                                            (copiedId === acc.externalAccountId ? (
-                                              <Check className="w-3 h-3 text-emerald-600 shrink-0" />
-                                            ) : (
-                                              <Copy className="w-3 h-3 text-slate-400 shrink-0" />
-                                            ))}
-                                        </button>
+                                    {/* Center Content: Client Trust Panel OR Admin Submitted Details Console */}
+                                    {isAssetCard && !isAdmin ? (
+                                      <div className="space-y-2.5">
+                                        <div className="rounded-xl bg-emerald-50/75 dark:bg-emerald-950/30 ring-1 ring-emerald-200/75 dark:ring-emerald-500/25 p-3.5 flex items-start gap-3">
+                                          <motion.div
+                                            initial={{ scale: 0.85 }}
+                                            animate={{ scale: 1 }}
+                                            transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+                                            className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5"
+                                          >
+                                            <CheckCircle2 className="w-4.5 h-4.5" />
+                                          </motion.div>
+                                          <div className="min-w-0">
+                                            <div className="text-[13px] font-bold text-[#070B14] dark:text-white leading-snug">
+                                              Thank you for trusting BYOX
+                                            </div>
+                                            <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 mt-0.5">
+                                              Your order is ready to be shown here.
+                                            </div>
+                                            <p className="text-[11.5px] text-slate-600 dark:text-slate-300 leading-relaxed mt-1">
+                                              {getAssetClientHint(kind)}
+                                            </p>
+                                          </div>
+                                        </div>
+
+                                        {hasUpdate && (
+                                          <motion.div
+                                            initial={{ opacity: 0, y: 6 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            className="rounded-xl bg-[#EEF4FF] dark:bg-[#0052FF]/15 ring-1 ring-[#0052FF]/25 px-3 py-2.5 flex items-center justify-between gap-2"
+                                          >
+                                            <div className="min-w-0">
+                                              <div className="text-[10px] font-bold uppercase tracking-wider text-[#0052FF] dark:text-blue-300">
+                                                Update from BYOX
+                                              </div>
+                                              <div className="text-xs font-semibold text-[#070B14] dark:text-white truncate mt-0.5">
+                                                {acc.externalAccountId}
+                                              </div>
+                                            </div>
+                                            <button
+                                              type="button"
+                                              onClick={() => handleCopy(acc.externalAccountId)}
+                                              className="p-1.5 rounded-lg bg-white/80 dark:bg-slate-900/70 text-[#0052FF] hover:bg-white cursor-pointer shrink-0"
+                                              title="Copy update"
+                                            >
+                                              {copiedId === acc.externalAccountId ? (
+                                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                              ) : (
+                                                <Copy className="w-3.5 h-3.5" />
+                                              )}
+                                            </button>
+                                          </motion.div>
+                                        )}
                                       </div>
-                                      <div className="text-right shrink-0">
-                                        <div className="text-slate-400 text-[10px]">Price</div>
-                                        <div className="font-mono font-bold text-[#FF5B22] tabular-nums">
-                                          {formatUsd(acc.priceInr / INR_PER_USD).replace('.00', '')}
+                                    ) : isAssetCard && isAdmin ? (
+                                      <div className="space-y-2.5">
+                                        <div className="rounded-xl bg-[#F4F7FC] dark:bg-slate-800/70 ring-1 ring-slate-200/75 dark:ring-slate-700/70 p-3 space-y-1.5">
+                                          <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                            <span>Submitted Client Details</span>
+                                            <span className="text-[#FF5B22] font-extrabold text-[11px] tabular-nums">
+                                              {formatUsd(acc.priceInr / INR_PER_USD).replace('.00', '')}
+                                            </span>
+                                          </div>
+                                          {detailRows.slice(0, 3).map((row) => (
+                                            <div
+                                              key={`${row.label}-${row.value}`}
+                                              className="flex items-center justify-between gap-2 text-xs"
+                                            >
+                                              <span className="text-slate-500 shrink-0 text-[11px]">
+                                                {row.label}
+                                              </span>
+                                              <button
+                                                type="button"
+                                                onClick={() => handleCopy(row.value)}
+                                                className="font-medium text-[#070B14] dark:text-white hover:text-[#0052FF] inline-flex items-center gap-1 min-w-0 cursor-pointer"
+                                                title={`Copy ${row.label}`}
+                                              >
+                                                <span className="truncate max-w-[160px] text-[11.5px]">
+                                                  {row.value}
+                                                </span>
+                                                {copiedId === row.value ? (
+                                                  <Check className="w-3 h-3 text-emerald-600 shrink-0" />
+                                                ) : (
+                                                  <Copy className="w-3 h-3 text-slate-400 shrink-0" />
+                                                )}
+                                              </button>
+                                            </div>
+                                          ))}
+                                          <div className="pt-1 border-t border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-2 text-[11px]">
+                                            <span className="text-slate-400">Account</span>
+                                            <span className="text-slate-600 dark:text-slate-300 truncate max-w-[180px]">
+                                              {acc.ownerEmail}
+                                            </span>
+                                          </div>
+                                        </div>
+
+                                        {hasUpdate && (
+                                          <div className="rounded-lg bg-emerald-50/80 dark:bg-emerald-950/30 ring-1 ring-emerald-200/75 dark:ring-emerald-500/25 px-3 py-1.5 flex items-center justify-between gap-2 text-[11.5px]">
+                                            <span className="text-emerald-800 dark:text-emerald-300 font-semibold truncate">
+                                              Update: {acc.externalAccountId}
+                                            </span>
+                                            <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                          </div>
+                                        )}
+                                      </div>
+                                    ) : (
+                                      <div className="rounded-xl bg-[#F4F7FC] dark:bg-slate-800/70 p-3 flex items-center justify-between gap-2 text-xs">
+                                        <div className="min-w-0">
+                                          <div className="text-slate-400 text-[10px]">Order ID</div>
+                                          <button
+                                            onClick={() =>
+                                              acc.externalAccountId && handleCopy(acc.externalAccountId)
+                                            }
+                                            className="font-mono font-semibold text-[#070B14] dark:text-white mt-0.5 inline-flex items-center gap-1 cursor-pointer truncate max-w-full"
+                                          >
+                                            <span className="truncate">
+                                              {acc.externalAccountId || 'Pending'}
+                                            </span>
+                                            {acc.externalAccountId &&
+                                              (copiedId === acc.externalAccountId ? (
+                                                <Check className="w-3 h-3 text-emerald-600 shrink-0" />
+                                              ) : (
+                                                <Copy className="w-3 h-3 text-slate-400 shrink-0" />
+                                              ))}
+                                          </button>
+                                        </div>
+                                        <div className="text-right shrink-0">
+                                          <div className="text-slate-400 text-[10px]">Price</div>
+                                          <div className="font-mono font-bold text-[#FF5B22] tabular-nums">
+                                            {formatUsd(acc.priceInr / INR_PER_USD).replace('.00', '')}
+                                          </div>
                                         </div>
                                       </div>
-                                    </div>
+                                    )}
 
-                                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
-                                      <button
-                                        onClick={() => setBmDetailAccount(acc)}
-                                        className="font-mono text-[#0052FF] hover:underline cursor-pointer"
-                                      >
-                                        {acc.bmIds.length} BM ID{acc.bmIds.length > 1 ? 's' : ''}
-                                      </button>
-                                      <div className="flex items-center gap-2">
-                                        {isAdmin && acc.status === 'pending' && (
+                                    {/* Footer Row */}
+                                    <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs">
+                                      {isAssetCard ? (
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                          {!isAdmin && (
+                                            <span className="font-bold text-sm text-[#FF5B22] tabular-nums">
+                                              {formatUsd(acc.priceInr / INR_PER_USD).replace('.00', '')}
+                                            </span>
+                                          )}
+                                          {isAdmin && (
+                                            <button
+                                              type="button"
+                                              onClick={() => setBmDetailAccount(acc)}
+                                              className="font-semibold text-[#0052FF] hover:underline cursor-pointer truncate"
+                                            >
+                                              All details
+                                            </button>
+                                          )}
+                                        </div>
+                                      ) : (
+                                        <button
+                                          onClick={() => setBmDetailAccount(acc)}
+                                          className="font-mono text-[#0052FF] hover:underline cursor-pointer"
+                                        >
+                                          {acc.bmIds.length} BM ID{acc.bmIds.length > 1 ? 's' : ''}
+                                        </button>
+                                      )}
+
+                                      <div className="flex items-center gap-2 shrink-0">
+                                        {isAssetCard && !isAdmin && (
+                                          <motion.button
+                                            type="button"
+                                            whileHover={{ scale: 1.03 }}
+                                            whileTap={{ scale: 0.97 }}
+                                            onClick={() => {
+                                              onSectionChange('support');
+                                              onNotify(
+                                                `Share "${acc.accountName}" in Support to get your order update.`
+                                              );
+                                            }}
+                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0052FF] hover:bg-[#003ECC] text-white font-semibold transition-colors cursor-pointer"
+                                          >
+                                            <MessageSquare className="w-3.5 h-3.5" />
+                                            {kind === 'fb_accounts' ? 'Claim ID & Pass' : 'Get Update'}
+                                          </motion.button>
+                                        )}
+
+                                        {isAssetCard && isAdmin && (
+                                          <>
+                                            <motion.button
+                                              type="button"
+                                              whileHover={{ scale: 1.03 }}
+                                              whileTap={{ scale: 0.97 }}
+                                              disabled={busyId === acc.id}
+                                              onClick={() => openFulfillModal(acc)}
+                                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
+                                                acc.status === 'pending'
+                                                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                                  : 'bg-[#0052FF] hover:bg-[#003ECC] text-white'
+                                              }`}
+                                            >
+                                              <Send className="w-3.5 h-3.5" />
+                                              {acc.status === 'pending' ? 'Issue & Update' : 'Update'}
+                                            </motion.button>
+                                            {acc.status === 'active' && (
+                                              <button
+                                                disabled={busyId === acc.id}
+                                                onClick={() => handleAdminAccountAction(acc, 'suspend')}
+                                                className="px-2.5 py-1.5 rounded-lg bg-red-50 dark:bg-red-500/15 text-red-600 dark:text-red-300 font-semibold cursor-pointer"
+                                              >
+                                                Pause
+                                              </button>
+                                            )}
+                                          </>
+                                        )}
+
+                                        {!isAssetCard && isAdmin && acc.status === 'pending' && (
                                           <button
                                             disabled={busyId === acc.id}
                                             onClick={() => handleAdminAccountAction(acc, 'activate')}
-                                            className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold cursor-pointer"
+                                            className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition-colors cursor-pointer"
                                           >
                                             Approve
                                           </button>
                                         )}
-                                        {isAdmin && acc.status === 'active' && (
+                                        {!isAssetCard && isAdmin && acc.status === 'active' && (
                                           <button
                                             disabled={busyId === acc.id}
                                             onClick={() => handleAdminAccountAction(acc, 'suspend')}
@@ -3947,26 +4269,230 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   <X className="w-5 h-5" />
                 </button>
               </div>
+              {classifyOrderType(bmDetailAccount) !== 'accounts' && (
+                <div className="mb-3.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 ring-1 ring-emerald-200/75 dark:ring-emerald-500/25 p-3 flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <div className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+                    <div className="font-bold text-[#070B14] dark:text-white">
+                      Thank you for trusting BYOX
+                    </div>
+                    <div>
+                      Your order is ready to be shown here.{' '}
+                      {getAssetClientHint(classifyOrderType(bmDetailAccount))}
+                    </div>
+                  </div>
+                </div>
+              )}
               <div className="space-y-2.5">
-                {bmDetailAccount.bmIds.map((bm, i) => (
+                {getAssetDetailRows(bmDetailAccount).map((row) => (
                   <div
-                    key={bm}
-                    className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800"
+                    key={`${row.label}-${row.value}`}
+                    className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800"
                   >
-                    <span className="text-xs text-slate-500">BM ID {i + 1}</span>
+                    <span className="text-xs text-slate-500 shrink-0">{row.label}</span>
                     <button
-                      onClick={() => handleCopy(bm)}
-                      className="font-mono text-xs font-semibold flex items-center gap-1.5 text-[#0052FF] cursor-pointer"
+                      onClick={() => handleCopy(row.value)}
+                      className="font-mono text-xs font-semibold flex items-center gap-1.5 text-[#0052FF] cursor-pointer truncate"
                     >
-                      {bm}
-                      {copiedId === bm ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <span className="truncate">{row.value}</span>
+                      {copiedId === row.value ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                       ) : (
-                        <Copy className="w-3.5 h-3.5" />
+                        <Copy className="w-3.5 h-3.5 shrink-0" />
                       )}
                     </button>
                   </div>
                 ))}
+                {bmDetailAccount.externalAccountId && (
+                  <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#EEF4FF] dark:bg-[#0052FF]/15 ring-1 ring-[#0052FF]/20">
+                    <span className="text-xs text-[#0052FF] dark:text-blue-300 font-semibold shrink-0">
+                      Delivery Update
+                    </span>
+                    <button
+                      onClick={() => handleCopy(bmDetailAccount.externalAccountId)}
+                      className="text-xs font-semibold flex items-center gap-1.5 text-[#070B14] dark:text-white cursor-pointer truncate"
+                    >
+                      <span className="truncate">{bmDetailAccount.externalAccountId}</span>
+                      {copiedId === bmDetailAccount.externalAccountId ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
+              {isAdmin && classifyOrderType(bmDetailAccount) !== 'accounts' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = bmDetailAccount;
+                    setBmDetailAccount(null);
+                    openFulfillModal(target);
+                  }}
+                  className="mt-4 w-full py-2.5 rounded-xl bg-[#0052FF] hover:bg-[#003ECC] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  Issue &amp; Send Update to Client
+                </button>
+              )}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Admin Fulfillment & Client Update Modal (FB Profile / FB Page / BM) */}
+      <AnimatePresence>
+        {fulfillAccount && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => !fulfillSaving && setFulfillAccount(null)}
+              className="absolute inset-0 bg-[#070B14]/65 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 10 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+              className="relative z-10 w-full max-w-[480px] bg-white dark:bg-[#0B101B] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-[0_32px_90px_-24px_rgba(7,11,20,0.55)] space-y-5"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#0052FF]">
+                    Admin Order Fulfillment
+                  </div>
+                  <h3 className="font-display font-bold text-lg text-[#070B14] dark:text-white mt-0.5">
+                    {fulfillAccount.accountName}
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {fulfillAccount.planLabel} · {fulfillAccount.clientName} ({fulfillAccount.ownerEmail})
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={fulfillSaving}
+                  onClick={() => setFulfillAccount(null)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Submitted Client Details */}
+              <div className="rounded-2xl bg-[#F4F7FC] dark:bg-slate-800/70 ring-1 ring-slate-200/80 dark:ring-slate-700 p-3.5 space-y-2">
+                <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                  Client Submitted Details
+                </div>
+                {getAssetDetailRows(fulfillAccount).map((row) => (
+                  <div
+                    key={`${row.label}-${row.value}`}
+                    className="flex items-center justify-between gap-3 text-xs"
+                  >
+                    <span className="text-slate-500 shrink-0">{row.label}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(row.value)}
+                      className="font-semibold text-[#0052FF] hover:underline flex items-center gap-1.5 min-w-0 cursor-pointer"
+                    >
+                      <span className="truncate">{row.value}</span>
+                      {copiedId === row.value ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {/* Quick Update Presets */}
+              <div className="space-y-2">
+                <div className="text-xs font-semibold text-[#070B14] dark:text-white">
+                  Quick Update Templates
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {getAssetUpdatePresets(classifyOrderType(fulfillAccount)).map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setFulfillNote(preset)}
+                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                        fulfillNote === preset
+                          ? 'bg-[#0052FF] text-white'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Custom Update Input */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <label className="font-semibold text-[#070B14] dark:text-white">
+                    Live Update Message for Client
+                  </label>
+                  <span className="text-[11px] text-slate-400 tabular-nums">
+                    {fulfillNote.length}/64
+                  </span>
+                </div>
+                <input
+                  type="text"
+                  maxLength={64}
+                  value={fulfillNote}
+                  onChange={(e) => setFulfillNote(e.target.value)}
+                  placeholder="e.g., ID & Pass sent on WhatsApp / Invite sent"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-[#070B14] dark:text-white focus:outline-none focus:border-[#0052FF] focus:ring-2 focus:ring-[#0052FF]/15"
+                />
+                <p className="text-[11px] text-slate-400">
+                  This message appears live on the client&apos;s order card inside their BYOX dashboard.
+                </p>
+              </div>
+
+              {/* Actions */}
+              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  disabled={fulfillSaving}
+                  onClick={() => setFulfillAccount(null)}
+                  className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                {fulfillAccount.status === 'active' ? (
+                  <button
+                    type="button"
+                    disabled={fulfillSaving}
+                    onClick={() => handleSaveFulfillment(false)}
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0052FF] hover:bg-[#003ECC] text-white text-xs font-semibold disabled:opacity-60 cursor-pointer"
+                  >
+                    {fulfillSaving ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Send className="w-3.5 h-3.5" />
+                    )}
+                    Save Update
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={fulfillSaving}
+                    onClick={() => handleSaveFulfillment(true)}
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold disabled:opacity-60 cursor-pointer"
+                  >
+                    {fulfillSaving ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    )}
+                    Approve &amp; Send Update
+                  </button>
+                )}
               </div>
             </motion.div>
           </div>

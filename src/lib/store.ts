@@ -916,9 +916,12 @@ export async function requestAccountReplacement(
 export async function adminUpdateAdAccount(
   admin: UserProfile,
   account: AgencyAdAccount,
-  action: 'activate' | 'replace' | 'suspend'
+  action: 'activate' | 'replace' | 'suspend' | 'update',
+  customNote?: string
 ): Promise<void> {
+  const cleanNote = (customNote || '').trim().slice(0, 64);
   const newExternalId =
+    cleanNote ||
     account.externalAccountId ||
     `ACT-${account.platform.slice(0, 2).toUpperCase()}-${Math.floor(100000 + Math.random() * 899999)}`;
 
@@ -932,8 +935,12 @@ export async function adminUpdateAdAccount(
   if (action === 'activate') {
     payload.status = 'active';
     payload.externalAccountId = newExternalId;
-    logAction = 'Approved & activated ad account';
-    details = `Assigned ID: ${newExternalId}`;
+    logAction = 'Approved & issued order';
+    details = cleanNote ? `Delivery update: ${cleanNote}` : `Assigned ID: ${newExternalId}`;
+  } else if (action === 'update') {
+    payload.externalAccountId = cleanNote;
+    logAction = 'Updated order delivery message';
+    details = cleanNote ? `Update: ${cleanNote}` : 'Cleared update message';
   } else if (action === 'replace') {
     const nextRep = Math.max(0, account.replacementsRemaining - 1);
     const replacementId = `ACT-${account.platform.slice(0, 2).toUpperCase()}-${Math.floor(100000 + Math.random() * 899999)}`;
