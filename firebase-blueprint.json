@@ -49,6 +49,10 @@
         "priceInr": { "type": "number" },
         "externalAccountId": { "type": "string", "maxLength": 64 },
         "planLabel": { "type": "string", "maxLength": 80 },
+        "deliveryFbId": { "type": "string", "maxLength": 160, "description": "Admin-supplied FB profile ID/login delivered to buyer" },
+        "deliveryFbPassword": { "type": "string", "maxLength": 120, "description": "Admin-supplied FB profile password delivered to buyer" },
+        "deliveryEmail": { "type": "string", "maxLength": 160, "description": "Admin-supplied original email ID delivered to buyer" },
+        "deliveryEmailPassword": { "type": "string", "maxLength": 120, "description": "Admin-supplied email password delivered to buyer" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

@@ -14,9 +14,12 @@ import {
   Crown,
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   Flag,
   HelpCircle,
   Inbox,
+  KeyRound,
   LayoutDashboard,
   LayoutGrid,
   List,
@@ -198,36 +201,72 @@ function getAssetDetailRows(acc: AgencyAdAccount): { label: string; value: strin
   return rows;
 }
 
+function getDefaultUpdateNote(kind: ServiceSectionKey): string {
+  if (kind === 'fb_pages') return 'Check your Business Manager';
+  if (kind === 'bms') return 'Check your mail — invite link sent';
+  if (kind === 'fb_accounts') return 'Credentials delivered below';
+  return '';
+}
+
 function getAssetUpdatePresets(kind: ServiceSectionKey): string[] {
   if (kind === 'fb_accounts') {
     return [
+      'Credentials delivered below',
+      'Check your mail — invite link sent',
       'ID & Pass sent on WhatsApp',
-      'ID & Pass sent to your email',
-      'Ready to claim in Support',
     ];
   }
   if (kind === 'fb_pages') {
     return [
+      'Check your Business Manager',
       'Page invite sent to your FB',
       'Page transfer completed',
-      'Ready — check FB notifications',
     ];
   }
   return [
-    'BM invite sent to your email',
+    'Check your mail — invite link sent',
     'BM ownership transfer ready',
     'Delivered — check email inbox',
   ];
 }
 
+function getDeliveryCredRows(
+  acc: AgencyAdAccount
+): { key: string; label: string; value: string; secret?: boolean }[] {
+  const rows: { key: string; label: string; value: string; secret?: boolean }[] = [];
+  if (acc.deliveryFbId?.trim()) {
+    rows.push({ key: `${acc.id}-fbId`, label: 'FB ID', value: acc.deliveryFbId.trim() });
+  }
+  if (acc.deliveryFbPassword?.trim()) {
+    rows.push({
+      key: `${acc.id}-fbPass`,
+      label: 'FB Password',
+      value: acc.deliveryFbPassword.trim(),
+      secret: true,
+    });
+  }
+  if (acc.deliveryEmail?.trim()) {
+    rows.push({ key: `${acc.id}-email`, label: 'Email ID', value: acc.deliveryEmail.trim() });
+  }
+  if (acc.deliveryEmailPassword?.trim()) {
+    rows.push({
+      key: `${acc.id}-emailPass`,
+      label: 'Email Password',
+      value: acc.deliveryEmailPassword.trim(),
+      secret: true,
+    });
+  }
+  return rows;
+}
+
 function getAssetClientHint(kind: ServiceSectionKey): string {
   if (kind === 'fb_accounts') {
-    return 'We will provide your ID & password when you claim it.';
+    return 'Your FB & email login details will appear securely right here once issued.';
   }
   if (kind === 'fb_pages') {
-    return 'Our team will transfer your page and post the live update here.';
+    return 'Our team will transfer your page — check your Business Manager once updated.';
   }
-  return 'Our team will send your BM invite and post the live update here.';
+  return 'Our team will send your BM invite link — check your mail once updated.';
 }
 
 interface DashboardProps {
@@ -332,7 +371,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [bmDetailAccount, setBmDetailAccount] = useState<AgencyAdAccount | null>(null);
   const [fulfillAccount, setFulfillAccount] = useState<AgencyAdAccount | null>(null);
   const [fulfillNote, setFulfillNote] = useState('');
+  const [fulfillCreds, setFulfillCreds] = useState({
+    deliveryFbId: '',
+    deliveryFbPassword: '',
+    deliveryEmail: '',
+    deliveryEmailPassword: '',
+  });
   const [fulfillSaving, setFulfillSaving] = useState(false);
+  const [revealedCredKeys, setRevealedCredKeys] = useState<Record<string, boolean>>({});
+  const toggleRevealCred = (key: string) =>
+    setRevealedCredKeys((prev) => ({ ...prev, [key]: !prev[key] }));
   const [showProfileEdit, setShowProfileEdit] = useState(false);
   const [editName, setEditName] = useState(profile.displayName);
 
@@ -701,19 +749,28 @@ export const Dashboard: React.FC<DashboardProps> = ({
   };
 
   const openFulfillModal = (account: AgencyAdAccount) => {
+    const kind = classifyOrderType(account);
     setFulfillAccount(account);
-    setFulfillNote(account.externalAccountId || '');
+    setFulfillNote(account.externalAccountId || getDefaultUpdateNote(kind));
+    setFulfillCreds({
+      deliveryFbId: account.deliveryFbId || '',
+      deliveryFbPassword: account.deliveryFbPassword || '',
+      deliveryEmail: account.deliveryEmail || '',
+      deliveryEmailPassword: account.deliveryEmailPassword || '',
+    });
   };
 
   const handleSaveFulfillment = async (approve: boolean) => {
     if (!fulfillAccount) return;
     setFulfillSaving(true);
     try {
+      const kind = classifyOrderType(fulfillAccount);
       await adminUpdateAdAccount(
         profile,
         fulfillAccount,
         approve ? 'activate' : 'update',
-        fulfillNote
+        fulfillNote,
+        kind === 'fb_accounts' ? fulfillCreds : undefined
       );
       await onRefresh();
       onNotify(
@@ -723,6 +780,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
       );
       setFulfillAccount(null);
       setFulfillNote('');
+      setFulfillCreds({
+        deliveryFbId: '',
+        deliveryFbPassword: '',
+        deliveryEmail: '',
+        deliveryEmailPassword: '',
+      });
     } finally {
       setFulfillSaving(false);
     }
@@ -1915,16 +1978,49 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
                     const defaultPkg = deskMeta.packages[0] || null;
                     const q = searchQuery.trim().toLowerCase();
-                    const filteredDeskOrders = deskMeta.orders.filter((a) => {
+                    const matchesDeskSearch = (a: AgencyAdAccount) => {
                       if (!q) return true;
                       return (
                         a.accountName.toLowerCase().includes(q) ||
                         a.clientName.toLowerCase().includes(q) ||
                         a.ownerEmail.toLowerCase().includes(q) ||
                         a.planLabel.toLowerCase().includes(q) ||
-                        a.externalAccountId.toLowerCase().includes(q)
+                        a.externalAccountId.toLowerCase().includes(q) ||
+                        a.bmIds.some((id) => id.toLowerCase().includes(q))
                       );
-                    });
+                    };
+
+                    const completedDeskOrders = deskMeta.orders
+                      .filter(
+                        (a) =>
+                          a.status === 'active' ||
+                          a.status === 'replaced' ||
+                          a.status === 'suspended'
+                      )
+                      .sort(
+                        (a, b) =>
+                          (b.updatedAt?.getTime() ?? b.createdAt?.getTime() ?? 0) -
+                          (a.updatedAt?.getTime() ?? a.createdAt?.getTime() ?? 0)
+                      );
+
+                    const pendingDeskOrders = deskMeta.orders
+                      .filter(
+                        (a) =>
+                          a.status === 'pending' || a.status === 'replacement_requested'
+                      )
+                      .sort(
+                        (a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0)
+                      );
+
+                    // Clients see only pending/in-progress orders on the main tab; completed orders move to History
+                    const mainDeskOrders = isAdmin ? deskMeta.orders : pendingDeskOrders;
+                    const filteredDeskOrders = mainDeskOrders.filter(matchesDeskSearch);
+                    const filteredCompletedOrders = completedDeskOrders.filter(matchesDeskSearch);
+
+                    const completedSpendUsd = completedDeskOrders.reduce(
+                      (sum, a) => sum + a.priceInr / INR_PER_USD,
+                      0
+                    );
 
                     const deskHistory = transactions.filter((tx) => {
                       if (tx.type === 'topup') return false;
@@ -2109,8 +2205,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
                           <div className="flex items-center gap-6">
                             {(
                               [
-                                { id: 'orders', label: 'Issued orders', count: deskMeta.orders.length },
-                                { id: 'history', label: 'History', count: deskHistory.length },
+                                { id: 'orders', label: 'Orders', count: mainDeskOrders.length },
+                                {
+                                  id: 'history',
+                                  label: 'History',
+                                  count: completedDeskOrders.length,
+                                },
                               ] as const
                             ).map((tab) => (
                               <button
@@ -2123,7 +2223,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                 }`}
                               >
                                 <span>{tab.label}</span>
-                                <span className="font-mono text-xs text-slate-400 tabular-nums">
+                                <span
+                                  className={`font-mono text-xs tabular-nums ${
+                                    tab.id === 'history' && completedDeskOrders.length > 0
+                                      ? 'px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 font-bold'
+                                      : 'text-slate-400'
+                                  }`}
+                                >
                                   {tab.count}
                                 </span>
                                 {assetTab === tab.id && (
@@ -2136,15 +2242,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             ))}
                           </div>
 
-                          {assetTab === 'orders' && deskMeta.orders.length > 0 && (
+                          {((assetTab === 'orders' && mainDeskOrders.length > 0) ||
+                            (assetTab === 'history' && completedDeskOrders.length > 0)) && (
                             <div className="relative pb-2 sm:pb-2.5 w-full sm:w-auto">
                               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-[calc(50%+4px)] sm:-translate-y-[calc(50%+5px)]" />
                               <input
                                 type="text"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder={`Search ${deskMeta.title.toLowerCase()}...`}
-                                className="pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs focus:outline-none focus:border-[#0052FF] w-full sm:w-52"
+                                placeholder={
+                                  assetTab === 'history'
+                                    ? `Search completed ${deskMeta.title.toLowerCase()}...`
+                                    : `Search ${deskMeta.title.toLowerCase()}...`
+                                }
+                                className="pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs focus:outline-none focus:border-[#0052FF] w-full sm:w-56"
                               />
                             </div>
                           )}
@@ -2171,14 +2282,35 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                   </div>
                                 </div>
                                 <div className="md:col-span-7 text-center md:text-left">
-                                  <div className="text-xs font-semibold text-[#0052FF] mb-2">
-                                    Dedicated desk
-                                  </div>
+                                  {!isAdmin && completedDeskOrders.length > 0 && !q ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => setAssetTab('history')}
+                                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-200/80 dark:ring-emerald-500/25 text-[11.5px] font-semibold mb-3 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 transition-colors cursor-pointer"
+                                    >
+                                      <CheckCircle2 className="w-3.5 h-3.5" />
+                                      {completedDeskOrders.length} completed order
+                                      {completedDeskOrders.length > 1 ? 's' : ''} in History
+                                      <ChevronRight className="w-3.5 h-3.5" />
+                                    </button>
+                                  ) : (
+                                    <div className="text-xs font-semibold text-[#0052FF] mb-2">
+                                      Dedicated desk
+                                    </div>
+                                  )}
                                   <h3 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight text-balance">
-                                    {deskMeta.emptyTitle}
+                                    {!isAdmin && completedDeskOrders.length > 0 && !q
+                                      ? `Issue a new ${deskMeta.title === 'Business Managers' ? 'Business Manager' : deskMeta.title.slice(0, -1)}`
+                                      : q
+                                        ? 'No matching orders found'
+                                        : deskMeta.emptyTitle}
                                   </h3>
                                   <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-[440px] mx-auto md:mx-0 leading-relaxed">
-                                    {deskMeta.emptyDesc}
+                                    {!isAdmin && completedDeskOrders.length > 0 && !q
+                                      ? 'Your delivered orders have been moved to History with all details, updates, and credentials ready to view anytime.'
+                                      : q
+                                        ? 'Try clearing your search or checking the History tab for completed orders.'
+                                        : deskMeta.emptyDesc}
                                   </p>
                                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center md:justify-start gap-3 mt-6">
                                     <button
@@ -2186,15 +2318,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                       className="byox-btn-shine inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#0052FF] text-white text-sm font-semibold hover:bg-[#003ECC] transition-colors cursor-pointer"
                                     >
                                       <Plus className="w-4 h-4" />
-                                      {deskMeta.ctaLabel}
+                                      {!isAdmin && completedDeskOrders.length > 0
+                                        ? `New ${deskMeta.ctaLabel.replace(/^Buy\s+/i, '')}`
+                                        : deskMeta.ctaLabel}
                                     </button>
-                                    <button
-                                      onClick={() => onOpenTopUp(250)}
-                                      className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-semibold transition-colors cursor-pointer"
-                                    >
-                                      <Wallet className="w-4 h-4 text-[#26A17B]" />
-                                      Deposit USDT
-                                    </button>
+                                    {!isAdmin && completedDeskOrders.length > 0 ? (
+                                      <button
+                                        onClick={() => setAssetTab('history')}
+                                        className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-200/75 dark:ring-emerald-500/25 text-sm font-semibold transition-colors cursor-pointer"
+                                      >
+                                        <CheckCircle2 className="w-4 h-4" />
+                                        View Completed History
+                                      </button>
+                                    ) : (
+                                      <button
+                                        onClick={() => onOpenTopUp(250)}
+                                        className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-semibold transition-colors cursor-pointer"
+                                      >
+                                        <Wallet className="w-4 h-4 text-[#26A17B]" />
+                                        Deposit USDT
+                                      </button>
+                                    )}
                                   </div>
                                 </div>
                               </div>
@@ -2205,19 +2349,23 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                 const st = STATUS_STYLE[acc.status];
                                 const kind = classifyOrderType(acc);
                                 const detailRows = getAssetDetailRows(acc);
+                                const credRows = getDeliveryCredRows(acc);
+                                const hasCreds = credRows.length > 0;
                                 const hasUpdate = Boolean(acc.externalAccountId?.trim());
                                 const isAssetCard =
                                   kind === 'fb_accounts' || kind === 'fb_pages' || kind === 'bms';
 
                                 const badgeLabel =
                                   isAssetCard && !isAdmin && acc.status !== 'suspended'
-                                    ? hasUpdate && acc.status === 'active'
-                                      ? 'Updated'
-                                      : 'Ready'
+                                    ? hasCreds
+                                      ? 'Delivered'
+                                      : hasUpdate && acc.status === 'active'
+                                        ? 'Updated'
+                                        : 'Ready'
                                     : st.label;
                                 const badgeCls =
                                   isAssetCard && !isAdmin && acc.status !== 'suspended'
-                                    ? hasUpdate && acc.status === 'active'
+                                    ? hasCreds || (hasUpdate && acc.status === 'active')
                                       ? 'bg-[#EEF4FF] text-[#0052FF] dark:bg-[#0052FF]/20 dark:text-blue-300'
                                       : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
                                     : st.cls;
@@ -2299,86 +2447,168 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                           </div>
                                         </div>
 
-                                        {hasUpdate && (
-                                          <motion.div
-                                            initial={{ opacity: 0, y: 6 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            className="rounded-xl bg-[#EEF4FF] dark:bg-[#0052FF]/15 ring-1 ring-[#0052FF]/25 px-3 py-2.5 flex items-center justify-between gap-2"
-                                          >
-                                            <div className="min-w-0">
-                                              <div className="text-[10px] font-bold uppercase tracking-wider text-[#0052FF] dark:text-blue-300">
-                                                Update from BYOX
-                                              </div>
-                                              <div className="text-xs font-semibold text-[#070B14] dark:text-white truncate mt-0.5">
-                                                {acc.externalAccountId}
-                                              </div>
-                                            </div>
-                                            <button
-                                              type="button"
-                                              onClick={() => handleCopy(acc.externalAccountId)}
-                                              className="p-1.5 rounded-lg bg-white/80 dark:bg-slate-900/70 text-[#0052FF] hover:bg-white cursor-pointer shrink-0"
-                                              title="Copy update"
+                                          {hasUpdate && (
+                                            <motion.div
+                                              initial={{ opacity: 0, y: 6 }}
+                                              animate={{ opacity: 1, y: 0 }}
+                                              className="rounded-xl bg-[#EEF4FF] dark:bg-[#0052FF]/15 ring-1 ring-[#0052FF]/25 px-3 py-2.5 flex items-center justify-between gap-2"
                                             >
-                                              {copiedId === acc.externalAccountId ? (
-                                                <Check className="w-3.5 h-3.5 text-emerald-600" />
-                                              ) : (
-                                                <Copy className="w-3.5 h-3.5" />
-                                              )}
-                                            </button>
-                                          </motion.div>
-                                        )}
-                                      </div>
-                                    ) : isAssetCard && isAdmin ? (
-                                      <div className="space-y-2.5">
-                                        <div className="rounded-xl bg-[#F4F7FC] dark:bg-slate-800/70 ring-1 ring-slate-200/75 dark:ring-slate-700/70 p-3 space-y-1.5">
-                                          <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                                            <span>Submitted Client Details</span>
-                                            <span className="text-[#FF5B22] font-extrabold text-[11px] tabular-nums">
-                                              {formatUsd(acc.priceInr / INR_PER_USD).replace('.00', '')}
-                                            </span>
-                                          </div>
-                                          {detailRows.slice(0, 3).map((row) => (
-                                            <div
-                                              key={`${row.label}-${row.value}`}
-                                              className="flex items-center justify-between gap-2 text-xs"
-                                            >
-                                              <span className="text-slate-500 shrink-0 text-[11px]">
-                                                {row.label}
-                                              </span>
+                                              <div className="min-w-0">
+                                                <div className="text-[10px] font-bold uppercase tracking-wider text-[#0052FF] dark:text-blue-300">
+                                                  Update from BYOX
+                                                </div>
+                                                <div className="text-xs font-semibold text-[#070B14] dark:text-white truncate mt-0.5">
+                                                  {acc.externalAccountId}
+                                                </div>
+                                              </div>
                                               <button
                                                 type="button"
-                                                onClick={() => handleCopy(row.value)}
-                                                className="font-medium text-[#070B14] dark:text-white hover:text-[#0052FF] inline-flex items-center gap-1 min-w-0 cursor-pointer"
-                                                title={`Copy ${row.label}`}
+                                                onClick={() => handleCopy(acc.externalAccountId)}
+                                                className="p-1.5 rounded-lg bg-white/80 dark:bg-slate-900/70 text-[#0052FF] hover:bg-white cursor-pointer shrink-0"
+                                                title="Copy update"
                                               >
-                                                <span className="truncate max-w-[160px] text-[11.5px]">
-                                                  {row.value}
-                                                </span>
-                                                {copiedId === row.value ? (
-                                                  <Check className="w-3 h-3 text-emerald-600 shrink-0" />
+                                                {copiedId === acc.externalAccountId ? (
+                                                  <Check className="w-3.5 h-3.5 text-emerald-600" />
                                                 ) : (
-                                                  <Copy className="w-3 h-3 text-slate-400 shrink-0" />
+                                                  <Copy className="w-3.5 h-3.5" />
                                                 )}
                                               </button>
-                                            </div>
-                                          ))}
-                                          <div className="pt-1 border-t border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-2 text-[11px]">
-                                            <span className="text-slate-400">Account</span>
-                                            <span className="text-slate-600 dark:text-slate-300 truncate max-w-[180px]">
-                                              {acc.ownerEmail}
-                                            </span>
-                                          </div>
-                                        </div>
+                                            </motion.div>
+                                          )}
 
-                                        {hasUpdate && (
-                                          <div className="rounded-lg bg-emerald-50/80 dark:bg-emerald-950/30 ring-1 ring-emerald-200/75 dark:ring-emerald-500/25 px-3 py-1.5 flex items-center justify-between gap-2 text-[11.5px]">
-                                            <span className="text-emerald-800 dark:text-emerald-300 font-semibold truncate">
-                                              Update: {acc.externalAccountId}
-                                            </span>
-                                            <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                          {kind === 'fb_accounts' && hasCreds && (
+                                            <motion.div
+                                              initial={{ opacity: 0, y: 8 }}
+                                              animate={{ opacity: 1, y: 0 }}
+                                              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                                              className="rounded-xl bg-[#070B14] dark:bg-slate-950 ring-1 ring-slate-800 p-3 space-y-2 text-white"
+                                            >
+                                              <div className="flex items-center justify-between gap-2">
+                                                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                                                  <KeyRound className="w-3.5 h-3.5" />
+                                                  Account Credentials
+                                                </span>
+                                                <span className="text-[10px] text-slate-400 tabular-nums">
+                                                  {credRows.length}/4 ready
+                                                </span>
+                                              </div>
+                                              <div className="space-y-1.5">
+                                                {credRows.map((row) => {
+                                                  const isRevealed = Boolean(revealedCredKeys[row.key]);
+                                                  const shownVal =
+                                                    row.secret && !isRevealed ? '••••••••' : row.value;
+                                                  return (
+                                                    <div
+                                                      key={row.key}
+                                                      className="flex items-center justify-between gap-2 rounded-lg bg-white/5 px-2.5 py-1.5"
+                                                    >
+                                                      <div className="min-w-0">
+                                                        <div className="text-[9.5px] font-semibold uppercase tracking-wide text-slate-400">
+                                                          {row.label}
+                                                        </div>
+                                                        <div className="font-mono text-[11.5px] font-medium text-white truncate">
+                                                          {shownVal}
+                                                        </div>
+                                                      </div>
+                                                      <div className="flex items-center gap-1 shrink-0">
+                                                        {row.secret && (
+                                                          <button
+                                                            type="button"
+                                                            onClick={() => toggleRevealCred(row.key)}
+                                                            className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                                                            title={isRevealed ? 'Hide' : 'Show'}
+                                                          >
+                                                            {isRevealed ? (
+                                                              <EyeOff className="w-3.5 h-3.5" />
+                                                            ) : (
+                                                              <Eye className="w-3.5 h-3.5" />
+                                                            )}
+                                                          </button>
+                                                        )}
+                                                        <button
+                                                          type="button"
+                                                          onClick={() => handleCopy(row.value)}
+                                                          className="p-1 rounded-md text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer"
+                                                          title={`Copy ${row.label}`}
+                                                        >
+                                                          {copiedId === row.value ? (
+                                                            <Check className="w-3.5 h-3.5 text-emerald-400" />
+                                                          ) : (
+                                                            <Copy className="w-3.5 h-3.5" />
+                                                          )}
+                                                        </button>
+                                                      </div>
+                                                    </div>
+                                                  );
+                                                })}
+                                              </div>
+                                              <p className="text-[10.5px] text-amber-300/90 leading-snug pt-0.5">
+                                                Change both passwords after login.
+                                              </p>
+                                            </motion.div>
+                                          )}
+                                        </div>
+                                      ) : isAssetCard && isAdmin ? (
+                                        <div className="space-y-2.5">
+                                          <div className="rounded-xl bg-[#F4F7FC] dark:bg-slate-800/70 ring-1 ring-slate-200/75 dark:ring-slate-700/70 p-3 space-y-1.5">
+                                            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                              <span>Submitted Client Details</span>
+                                              <span className="text-[#FF5B22] font-extrabold text-[11px] tabular-nums">
+                                                {formatUsd(acc.priceInr / INR_PER_USD).replace('.00', '')}
+                                              </span>
+                                            </div>
+                                            {detailRows.slice(0, 3).map((row) => (
+                                              <div
+                                                key={`${row.label}-${row.value}`}
+                                                className="flex items-center justify-between gap-2 text-xs"
+                                              >
+                                                <span className="text-slate-500 shrink-0 text-[11px]">
+                                                  {row.label}
+                                                </span>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleCopy(row.value)}
+                                                  className="font-medium text-[#070B14] dark:text-white hover:text-[#0052FF] inline-flex items-center gap-1 min-w-0 cursor-pointer"
+                                                  title={`Copy ${row.label}`}
+                                                >
+                                                  <span className="truncate max-w-[160px] text-[11.5px]">
+                                                    {row.value}
+                                                  </span>
+                                                  {copiedId === row.value ? (
+                                                    <Check className="w-3 h-3 text-emerald-600 shrink-0" />
+                                                  ) : (
+                                                    <Copy className="w-3 h-3 text-slate-400 shrink-0" />
+                                                  )}
+                                                </button>
+                                              </div>
+                                            ))}
+                                            <div className="pt-1 border-t border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-2 text-[11px]">
+                                              <span className="text-slate-400">Account</span>
+                                              <span className="text-slate-600 dark:text-slate-300 truncate max-w-[180px]">
+                                                {acc.ownerEmail}
+                                              </span>
+                                            </div>
                                           </div>
-                                        )}
-                                      </div>
+
+                                          {kind === 'fb_accounts' && hasCreds && (
+                                            <div className="rounded-lg bg-[#EEF4FF] dark:bg-[#0052FF]/15 ring-1 ring-[#0052FF]/25 px-3 py-1.5 flex items-center justify-between gap-2 text-[11.5px]">
+                                              <span className="inline-flex items-center gap-1.5 text-[#0052FF] dark:text-blue-300 font-semibold truncate">
+                                                <KeyRound className="w-3.5 h-3.5 shrink-0" />
+                                                {credRows.length}/4 credentials sent
+                                              </span>
+                                              <Check className="w-3.5 h-3.5 text-[#0052FF] dark:text-blue-300 shrink-0" />
+                                            </div>
+                                          )}
+
+                                          {hasUpdate && (
+                                            <div className="rounded-lg bg-emerald-50/80 dark:bg-emerald-950/30 ring-1 ring-emerald-200/75 dark:ring-emerald-500/25 px-3 py-1.5 flex items-center justify-between gap-2 text-[11.5px]">
+                                              <span className="text-emerald-800 dark:text-emerald-300 font-semibold truncate">
+                                                Update: {acc.externalAccountId}
+                                              </span>
+                                              <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                            </div>
+                                          )}
+                                        </div>
                                     ) : (
                                       <div className="rounded-xl bg-[#F4F7FC] dark:bg-slate-800/70 p-3 flex items-center justify-between gap-2 text-xs">
                                         <div className="min-w-0">
@@ -2511,39 +2741,413 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             </div>
                           )
                         ) : (
-                          <div className="bg-white dark:bg-[#0B101B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden">
-                            {deskHistory.length === 0 ? (
-                              <div className="py-14 text-center text-sm text-slate-500">
-                                No transactions recorded for {deskMeta.title} yet.
-                              </div>
+                          <div className="space-y-5">
+                            {/* Summary KPI Strip */}
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                              <motion.div
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                className="rounded-2xl bg-white dark:bg-[#0B101B] border border-slate-200/80 dark:border-slate-800 p-4 flex items-center gap-3.5"
+                              >
+                                <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                                  <CheckCircle2 className="w-5 h-5" />
+                                </div>
+                                <div>
+                                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                    Completed Orders
+                                  </div>
+                                  <div className="font-mono font-extrabold text-xl text-[#070B14] dark:text-white tabular-nums mt-0.5">
+                                    {completedDeskOrders.length}
+                                  </div>
+                                </div>
+                              </motion.div>
+
+                              <motion.div
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ delay: 0.05 }}
+                                className="rounded-2xl bg-white dark:bg-[#0B101B] border border-slate-200/80 dark:border-slate-800 p-4 flex items-center gap-3.5"
+                              >
+                                <div className="w-10 h-10 rounded-xl bg-[#EEF4FF] dark:bg-[#0052FF]/15 text-[#0052FF] dark:text-blue-300 flex items-center justify-center shrink-0">
+                                  <Wallet className="w-5 h-5" />
+                                </div>
+                                <div>
+                                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                    Total Completed Value
+                                  </div>
+                                  <div className="font-mono font-extrabold text-xl text-[#070B14] dark:text-white tabular-nums mt-0.5">
+                                    {formatUsd(completedSpendUsd)}
+                                  </div>
+                                </div>
+                              </motion.div>
+
+                              <motion.div
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ delay: 0.1 }}
+                                className="rounded-2xl bg-[#070B14] dark:bg-slate-950 border border-slate-800 p-4 flex items-center justify-between gap-3 text-white"
+                              >
+                                <div>
+                                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                    Order Archive
+                                  </div>
+                                  <div className="text-sm font-bold text-emerald-400 flex items-center gap-1.5 mt-1">
+                                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                                    All Details Saved
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenBuy(defaultPkg)}
+                                  className="px-3 py-2 rounded-xl bg-[#0052FF] hover:bg-[#003ECC] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1"
+                                >
+                                  <Plus className="w-3.5 h-3.5" />
+                                  New
+                                </button>
+                              </motion.div>
+                            </div>
+
+                            {/* Completed Orders Cards */}
+                            {filteredCompletedOrders.length === 0 ? (
+                              <motion.div
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                className="bg-white dark:bg-[#0B101B] border border-slate-200/80 dark:border-slate-800 rounded-2xl py-14 px-6 text-center space-y-3"
+                              >
+                                <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto">
+                                  <Clock className="w-6 h-6" />
+                                </div>
+                                <div className="font-display font-bold text-lg text-[#070B14] dark:text-white">
+                                  {q ? 'No matching completed orders' : 'No completed orders yet'}
+                                </div>
+                                <p className="text-sm text-slate-500 max-w-md mx-auto">
+                                  Once our team issues or updates your {deskMeta.title}, your completed order with all details and credentials will appear here permanently.
+                                </p>
+                              </motion.div>
                             ) : (
-                              <div className="overflow-x-auto">
-                                <table className="w-full text-sm">
-                                  <thead>
-                                    <tr className="text-left text-xs text-slate-500 border-b border-slate-100 dark:border-slate-800">
-                                      <th className="py-3 px-4">Reference</th>
-                                      <th className="py-3 px-4">Description</th>
-                                      <th className="py-3 px-4 text-right">Amount</th>
-                                      <th className="py-3 px-4 text-right">Time</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
-                                    {deskHistory.map((tx) => (
-                                      <tr key={tx.id}>
-                                        <td className="py-3 px-4 font-mono text-xs">{tx.referenceId}</td>
-                                        <td className="py-3 px-4 text-xs text-slate-600 dark:text-slate-300">
-                                          {tx.description}
-                                        </td>
-                                        <td className="py-3 px-4 text-right font-mono font-semibold text-xs tabular-nums">
-                                          {formatUsd(tx.amountUsd)}
-                                        </td>
-                                        <td className="py-3 px-4 text-right text-xs text-slate-400">
-                                          {formatRelativeTime(tx.createdAt)}
-                                        </td>
+                              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                {filteredCompletedOrders.map((acc, idx) => {
+                                  const kind = classifyOrderType(acc);
+                                  const detailRows = getAssetDetailRows(acc);
+                                  const credRows = getDeliveryCredRows(acc);
+                                  const hasCreds = credRows.length > 0;
+                                  const hasUpdate = Boolean(acc.externalAccountId?.trim());
+                                  const isDone = acc.status === 'active';
+                                  const orderRef = `#${acc.id.slice(0, 8).toUpperCase()}`;
+
+                                  const statusLabel = isDone
+                                    ? 'Order Complete · Done'
+                                    : acc.status === 'replaced'
+                                      ? 'Replaced'
+                                      : 'Paused';
+                                  const statusCls = isDone
+                                    ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30'
+                                    : acc.status === 'replaced'
+                                      ? 'bg-blue-50 text-[#0052FF] ring-1 ring-blue-200/80 dark:bg-[#0052FF]/15 dark:text-blue-300 dark:ring-[#0052FF]/30'
+                                      : 'bg-red-50 text-red-600 ring-1 ring-red-200/80 dark:bg-red-500/15 dark:text-red-300 dark:ring-red-500/30';
+
+                                  return (
+                                    <motion.div
+                                      key={acc.id}
+                                      initial={{ opacity: 0, y: 14 }}
+                                      animate={{ opacity: 1, y: 0 }}
+                                      transition={{
+                                        duration: 0.3,
+                                        delay: Math.min(idx * 0.05, 0.25),
+                                        ease: [0.16, 1, 0.3, 1],
+                                      }}
+                                      className="bg-white dark:bg-[#0B101B] border border-slate-200/85 dark:border-slate-800 hover:border-emerald-400/50 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-xs transition-all"
+                                    >
+                                      <div className="space-y-3.5">
+                                        {/* Header */}
+                                        <div className="flex items-start justify-between gap-3">
+                                          <div className="flex items-start gap-3 min-w-0">
+                                            <div
+                                              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                                                isDone
+                                                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                                                  : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300'
+                                              }`}
+                                            >
+                                              <CheckCircle2 className="w-5 h-5" />
+                                            </div>
+                                            <div className="min-w-0">
+                                              <div className="font-display font-bold text-base text-[#070B14] dark:text-white truncate">
+                                                {acc.accountName}
+                                              </div>
+                                              <div className="text-xs text-slate-500 truncate mt-0.5">
+                                                {acc.planLabel} · {acc.clientName}
+                                              </div>
+                                            </div>
+                                          </div>
+                                          <span
+                                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${statusCls}`}
+                                          >
+                                            {isDone && (
+                                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                            )}
+                                            {statusLabel}
+                                          </span>
+                                        </div>
+
+                                        {/* Metadata Strip */}
+                                        <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#F4F7FC] dark:bg-slate-800/60 ring-1 ring-slate-200/70 dark:ring-slate-700/60 p-3 text-xs">
+                                          <div className="min-w-0">
+                                            <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                                              Order Ref
+                                            </div>
+                                            <button
+                                              type="button"
+                                              onClick={() => handleCopy(acc.id)}
+                                              className="font-mono font-bold text-[#070B14] dark:text-white hover:text-[#0052FF] inline-flex items-center gap-1 mt-0.5 cursor-pointer truncate max-w-full"
+                                              title="Copy full order ID"
+                                            >
+                                              <span className="truncate">{orderRef}</span>
+                                              {copiedId === acc.id ? (
+                                                <Check className="w-3 h-3 text-emerald-600 shrink-0" />
+                                              ) : (
+                                                <Copy className="w-3 h-3 text-slate-400 shrink-0" />
+                                              )}
+                                            </button>
+                                          </div>
+                                          <div className="min-w-0">
+                                            <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                                              Paid
+                                            </div>
+                                            <div className="font-mono font-extrabold text-[#FF5B22] tabular-nums mt-0.5">
+                                              {formatUsd(acc.priceInr / INR_PER_USD).replace('.00', '')} USDT
+                                            </div>
+                                          </div>
+                                          <div className="min-w-0 text-right">
+                                            <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                                              Completed
+                                            </div>
+                                            <div className="font-semibold text-slate-700 dark:text-slate-200 mt-0.5 truncate">
+                                              {formatRelativeTime(acc.updatedAt || acc.createdAt)}
+                                            </div>
+                                          </div>
+                                        </div>
+
+                                        {/* Delivery Update Callout */}
+                                        {hasUpdate && (
+                                          <div className="rounded-xl bg-[#EEF4FF] dark:bg-[#0052FF]/15 ring-1 ring-[#0052FF]/25 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                                            <div className="min-w-0">
+                                              <div className="text-[10px] font-bold uppercase tracking-wider text-[#0052FF] dark:text-blue-300">
+                                                Delivery Update from BYOX
+                                              </div>
+                                              <div className="text-xs font-bold text-[#070B14] dark:text-white mt-0.5 break-words">
+                                                {acc.externalAccountId}
+                                              </div>
+                                            </div>
+                                            <button
+                                              type="button"
+                                              onClick={() => handleCopy(acc.externalAccountId)}
+                                              className="p-1.5 rounded-lg bg-white/85 dark:bg-slate-900/70 text-[#0052FF] hover:bg-white cursor-pointer shrink-0"
+                                              title="Copy update"
+                                            >
+                                              {copiedId === acc.externalAccountId ? (
+                                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                              ) : (
+                                                <Copy className="w-3.5 h-3.5" />
+                                              )}
+                                            </button>
+                                          </div>
+                                        )}
+
+                                        {/* 4-Field Credentials Vault (FB Accounts) */}
+                                        {kind === 'fb_accounts' && hasCreds && (
+                                          <div className="rounded-xl bg-[#070B14] dark:bg-slate-950 ring-1 ring-slate-800 p-3.5 space-y-2 text-white">
+                                            <div className="flex items-center justify-between gap-2">
+                                              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                                                <KeyRound className="w-3.5 h-3.5" />
+                                                Delivered Account Credentials
+                                              </span>
+                                              <span className="text-[10px] text-slate-400 tabular-nums">
+                                                {credRows.length}/4 saved
+                                              </span>
+                                            </div>
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                              {credRows.map((row) => {
+                                                const histKey = `hist-${row.key}`;
+                                                const isRevealed = Boolean(revealedCredKeys[histKey]);
+                                                const shownVal =
+                                                  row.secret && !isRevealed ? '••••••••' : row.value;
+                                                return (
+                                                  <div
+                                                    key={histKey}
+                                                    className="flex items-center justify-between gap-2 rounded-lg bg-white/5 px-2.5 py-2"
+                                                  >
+                                                    <div className="min-w-0">
+                                                      <div className="text-[9.5px] font-semibold uppercase tracking-wide text-slate-400">
+                                                        {row.label}
+                                                      </div>
+                                                      <div className="font-mono text-[11.5px] font-medium text-white truncate">
+                                                        {shownVal}
+                                                      </div>
+                                                    </div>
+                                                    <div className="flex items-center gap-0.5 shrink-0">
+                                                      {row.secret && (
+                                                        <button
+                                                          type="button"
+                                                          onClick={() => toggleRevealCred(histKey)}
+                                                          className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                                                          title={isRevealed ? 'Hide' : 'Show'}
+                                                        >
+                                                          {isRevealed ? (
+                                                            <EyeOff className="w-3.5 h-3.5" />
+                                                          ) : (
+                                                            <Eye className="w-3.5 h-3.5" />
+                                                          )}
+                                                        </button>
+                                                      )}
+                                                      <button
+                                                        type="button"
+                                                        onClick={() => handleCopy(row.value)}
+                                                        className="p-1 rounded-md text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer"
+                                                        title={`Copy ${row.label}`}
+                                                      >
+                                                        {copiedId === row.value ? (
+                                                          <Check className="w-3.5 h-3.5 text-emerald-400" />
+                                                        ) : (
+                                                          <Copy className="w-3.5 h-3.5" />
+                                                        )}
+                                                      </button>
+                                                    </div>
+                                                  </div>
+                                                );
+                                              })}
+                                            </div>
+                                            <p className="text-[10.5px] text-amber-300/90">
+                                              Change both passwords after login.
+                                            </p>
+                                          </div>
+                                        )}
+
+                                        {/* Submitted Order Details */}
+                                        {detailRows.length > 0 && (
+                                          <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 p-3 space-y-1.5">
+                                            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                              Order Details Submitted
+                                            </div>
+                                            {detailRows.map((row) => (
+                                              <div
+                                                key={`${acc.id}-${row.label}-${row.value}`}
+                                                className="flex items-center justify-between gap-2 text-xs"
+                                              >
+                                                <span className="text-slate-500 shrink-0 text-[11px]">
+                                                  {row.label}
+                                                </span>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleCopy(row.value)}
+                                                  className="font-medium text-[#070B14] dark:text-white hover:text-[#0052FF] inline-flex items-center gap-1 min-w-0 cursor-pointer"
+                                                  title={`Copy ${row.label}`}
+                                                >
+                                                  <span className="truncate max-w-[200px] text-[11.5px]">
+                                                    {row.value}
+                                                  </span>
+                                                  {copiedId === row.value ? (
+                                                    <Check className="w-3 h-3 text-emerald-600 shrink-0" />
+                                                  ) : (
+                                                    <Copy className="w-3 h-3 text-slate-400 shrink-0" />
+                                                  )}
+                                                </button>
+                                              </div>
+                                            ))}
+                                            {isAdmin && (
+                                              <div className="pt-1 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px]">
+                                                <span className="text-slate-400">Client Account</span>
+                                                <span className="text-slate-600 dark:text-slate-300 truncate max-w-[200px]">
+                                                  {acc.ownerEmail}
+                                                </span>
+                                              </div>
+                                            )}
+                                          </div>
+                                        )}
+                                      </div>
+
+                                      {/* Footer */}
+                                      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+                                        <button
+                                          type="button"
+                                          onClick={() => setBmDetailAccount(acc)}
+                                          className="font-semibold text-[#0052FF] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                        >
+                                          Full Details
+                                          <ChevronRight className="w-3.5 h-3.5" />
+                                        </button>
+                                        <div className="flex items-center gap-2">
+                                          {isAdmin ? (
+                                            <button
+                                              type="button"
+                                              onClick={() => openFulfillModal(acc)}
+                                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0052FF] hover:bg-[#003ECC] text-white font-semibold cursor-pointer transition-colors"
+                                            >
+                                              <Send className="w-3.5 h-3.5" />
+                                              Update
+                                            </button>
+                                          ) : (
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                onSectionChange('support');
+                                                onNotify(
+                                                  `Opened Support for completed order "${acc.accountName}".`
+                                                );
+                                              }}
+                                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[#070B14] dark:text-white font-semibold cursor-pointer transition-colors"
+                                            >
+                                              <MessageSquare className="w-3.5 h-3.5" />
+                                              Support
+                                            </button>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </motion.div>
+                                  );
+                                })}
+                              </div>
+                            )}
+
+                            {/* Payment Receipts Ledger */}
+                            {deskHistory.length > 0 && (
+                              <div className="bg-white dark:bg-[#0B101B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden">
+                                <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                                    Payment Receipts
+                                  </span>
+                                  <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                                    {deskHistory.length} entries
+                                  </span>
+                                </div>
+                                <div className="overflow-x-auto">
+                                  <table className="w-full text-sm">
+                                    <thead>
+                                      <tr className="text-left text-xs text-slate-500 border-b border-slate-100 dark:border-slate-800">
+                                        <th className="py-3 px-4">Reference</th>
+                                        <th className="py-3 px-4">Description</th>
+                                        <th className="py-3 px-4 text-right">Amount</th>
+                                        <th className="py-3 px-4 text-right">Time</th>
                                       </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
+                                      {deskHistory.map((tx) => (
+                                        <tr key={tx.id}>
+                                          <td className="py-3 px-4 font-mono text-xs">{tx.referenceId}</td>
+                                          <td className="py-3 px-4 text-xs text-slate-600 dark:text-slate-300">
+                                            {tx.description}
+                                          </td>
+                                          <td className="py-3 px-4 text-right font-mono font-semibold text-xs tabular-nums">
+                                            {formatUsd(tx.amountUsd)}
+                                          </td>
+                                          <td className="py-3 px-4 text-right text-xs text-slate-400">
+                                            {formatRelativeTime(tx.createdAt)}
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
                               </div>
                             )}
                           </div>
@@ -4321,6 +4925,73 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     </button>
                   </div>
                 )}
+                {classifyOrderType(bmDetailAccount) === 'fb_accounts' &&
+                  getDeliveryCredRows(bmDetailAccount).length > 0 && (
+                    <div className="mt-2 rounded-xl bg-[#070B14] dark:bg-slate-950 ring-1 ring-slate-800 p-3 space-y-2 text-white">
+                      <div className="flex items-center justify-between">
+                        <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                          <KeyRound className="w-3.5 h-3.5" />
+                          Delivered Account Credentials
+                        </span>
+                        <span className="text-[10px] text-slate-400 tabular-nums">
+                          {getDeliveryCredRows(bmDetailAccount).length}/4
+                        </span>
+                      </div>
+                      <div className="space-y-1.5">
+                        {getDeliveryCredRows(bmDetailAccount).map((row) => {
+                          const modalKey = `modal-${row.key}`;
+                          const isRevealed = Boolean(revealedCredKeys[modalKey]);
+                          const shownVal = row.secret && !isRevealed ? '••••••••' : row.value;
+                          return (
+                            <div
+                              key={modalKey}
+                              className="flex items-center justify-between gap-2 rounded-lg bg-white/5 px-2.5 py-1.5"
+                            >
+                              <div className="min-w-0">
+                                <div className="text-[9.5px] font-semibold uppercase tracking-wide text-slate-400">
+                                  {row.label}
+                                </div>
+                                <div className="font-mono text-xs text-white truncate">
+                                  {shownVal}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                {row.secret && (
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleRevealCred(modalKey)}
+                                    className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                                    title={isRevealed ? 'Hide' : 'Show'}
+                                  >
+                                    {isRevealed ? (
+                                      <EyeOff className="w-3.5 h-3.5" />
+                                    ) : (
+                                      <Eye className="w-3.5 h-3.5" />
+                                    )}
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopy(row.value)}
+                                  className="p-1 rounded-md text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer"
+                                  title={`Copy ${row.label}`}
+                                >
+                                  {copiedId === row.value ? (
+                                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                                  ) : (
+                                    <Copy className="w-3.5 h-3.5" />
+                                  )}
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <p className="text-[10.5px] text-amber-300/90">
+                        Please change both passwords after login.
+                      </p>
+                    </div>
+                  )}
               </div>
               {isAdmin && classifyOrderType(bmDetailAccount) !== 'accounts' && (
                 <button
@@ -4357,7 +5028,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-              className="relative z-10 w-full max-w-[480px] bg-white dark:bg-[#0B101B] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-[0_32px_90px_-24px_rgba(7,11,20,0.55)] space-y-5"
+              className="relative z-10 w-full max-w-[520px] max-h-[90vh] overflow-y-auto bg-white dark:bg-[#0B101B] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-[0_32px_90px_-24px_rgba(7,11,20,0.55)] space-y-5"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -4408,6 +5079,120 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 ))}
               </div>
 
+              {/* 4-Field Credentials Delivery Panel (FB Accounts only) */}
+              {classifyOrderType(fulfillAccount) === 'fb_accounts' && (
+                <div className="rounded-2xl bg-[#070B14]/[0.03] dark:bg-slate-900/75 ring-1 ring-slate-200 dark:ring-slate-700/80 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#070B14] dark:text-white">
+                      <KeyRound className="w-3.5 h-3.5 text-[#0052FF]" />
+                      FB Account &amp; Email Credentials (4 fields)
+                    </span>
+                    <span className="text-[10.5px] font-medium text-slate-400">
+                      Synced to client dashboard
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        FB ID / Login
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={160}
+                        value={fulfillCreds.deliveryFbId}
+                        onChange={(e) =>
+                          setFulfillCreds((prev) => ({ ...prev, deliveryFbId: e.target.value }))
+                        }
+                        placeholder="e.g., 100084920192837"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-mono text-[#070B14] dark:text-white focus:outline-none focus:border-[#0052FF] focus:ring-2 focus:ring-[#0052FF]/15"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        FB Password
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={revealedCredKeys['admin-fbPass'] ? 'text' : 'password'}
+                          maxLength={120}
+                          value={fulfillCreds.deliveryFbPassword}
+                          onChange={(e) =>
+                            setFulfillCreds((prev) => ({
+                              ...prev,
+                              deliveryFbPassword: e.target.value,
+                            }))
+                          }
+                          placeholder="Enter FB password"
+                          className="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-mono text-[#070B14] dark:text-white focus:outline-none focus:border-[#0052FF] focus:ring-2 focus:ring-[#0052FF]/15"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => toggleRevealCred('admin-fbPass')}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                          title={revealedCredKeys['admin-fbPass'] ? 'Hide' : 'Show'}
+                        >
+                          {revealedCredKeys['admin-fbPass'] ? (
+                            <EyeOff className="w-3.5 h-3.5" />
+                          ) : (
+                            <Eye className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        Email ID
+                      </label>
+                      <input
+                        type="email"
+                        maxLength={160}
+                        value={fulfillCreds.deliveryEmail}
+                        onChange={(e) =>
+                          setFulfillCreds((prev) => ({ ...prev, deliveryEmail: e.target.value }))
+                        }
+                        placeholder="e.g., account@gmail.com"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-mono text-[#070B14] dark:text-white focus:outline-none focus:border-[#0052FF] focus:ring-2 focus:ring-[#0052FF]/15"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        Email Password
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={revealedCredKeys['admin-emailPass'] ? 'text' : 'password'}
+                          maxLength={120}
+                          value={fulfillCreds.deliveryEmailPassword}
+                          onChange={(e) =>
+                            setFulfillCreds((prev) => ({
+                              ...prev,
+                              deliveryEmailPassword: e.target.value,
+                            }))
+                          }
+                          placeholder="Enter email password"
+                          className="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-mono text-[#070B14] dark:text-white focus:outline-none focus:border-[#0052FF] focus:ring-2 focus:ring-[#0052FF]/15"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => toggleRevealCred('admin-emailPass')}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                          title={revealedCredKeys['admin-emailPass'] ? 'Hide' : 'Show'}
+                        >
+                          {revealedCredKeys['admin-emailPass'] ? (
+                            <EyeOff className="w-3.5 h-3.5" />
+                          ) : (
+                            <Eye className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                    Visible only to this buyer on their dashboard card, with masked passwords and 1-click Copy buttons.
+                  </p>
+                </div>
+              )}
+
               {/* Quick Update Presets */}
               <div className="space-y-2">
                 <div className="text-xs font-semibold text-[#070B14] dark:text-white">
@@ -4446,7 +5231,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   maxLength={64}
                   value={fulfillNote}
                   onChange={(e) => setFulfillNote(e.target.value)}
-                  placeholder="e.g., ID & Pass sent on WhatsApp / Invite sent"
+                  placeholder={getDefaultUpdateNote(classifyOrderType(fulfillAccount))}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-[#070B14] dark:text-white focus:outline-none focus:border-[#0052FF] focus:ring-2 focus:ring-[#0052FF]/15"
                 />
                 <p className="text-[11px] text-slate-400">

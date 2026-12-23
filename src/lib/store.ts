@@ -94,6 +94,10 @@ function mapAdAccount(data: Record<string, unknown>, id: string): AgencyAdAccoun
     priceInr: Number(data.priceInr || 5000),
     externalAccountId: String(data.externalAccountId || ''),
     planLabel: String(data.planLabel || 'Meta Agency Ad Account'),
+    deliveryFbId: data.deliveryFbId ? String(data.deliveryFbId) : '',
+    deliveryFbPassword: data.deliveryFbPassword ? String(data.deliveryFbPassword) : '',
+    deliveryEmail: data.deliveryEmail ? String(data.deliveryEmail) : '',
+    deliveryEmailPassword: data.deliveryEmailPassword ? String(data.deliveryEmailPassword) : '',
     createdAt: toDate(data.createdAt),
     updatedAt: toDate(data.updatedAt),
   };
@@ -913,11 +917,19 @@ export async function requestAccountReplacement(
   }
 }
 
+export interface DeliveryCredentials {
+  deliveryFbId?: string;
+  deliveryFbPassword?: string;
+  deliveryEmail?: string;
+  deliveryEmailPassword?: string;
+}
+
 export async function adminUpdateAdAccount(
   admin: UserProfile,
   account: AgencyAdAccount,
   action: 'activate' | 'replace' | 'suspend' | 'update',
-  customNote?: string
+  customNote?: string,
+  credentials?: DeliveryCredentials
 ): Promise<void> {
   const cleanNote = (customNote || '').trim().slice(0, 64);
   const newExternalId =
@@ -932,15 +944,39 @@ export async function adminUpdateAdAccount(
   let logAction = '';
   let details = '';
 
+  if (credentials && (action === 'activate' || action === 'update')) {
+    payload.deliveryFbId = (credentials.deliveryFbId || '').trim().slice(0, 160);
+    payload.deliveryFbPassword = (credentials.deliveryFbPassword || '').trim().slice(0, 120);
+    payload.deliveryEmail = (credentials.deliveryEmail || '').trim().slice(0, 160);
+    payload.deliveryEmailPassword = (credentials.deliveryEmailPassword || '').trim().slice(0, 120);
+  }
+
+  const hasAnyCred =
+    credentials &&
+    Boolean(
+      credentials.deliveryFbId?.trim() ||
+        credentials.deliveryFbPassword?.trim() ||
+        credentials.deliveryEmail?.trim() ||
+        credentials.deliveryEmailPassword?.trim()
+    );
+
   if (action === 'activate') {
     payload.status = 'active';
     payload.externalAccountId = newExternalId;
     logAction = 'Approved & issued order';
-    details = cleanNote ? `Delivery update: ${cleanNote}` : `Assigned ID: ${newExternalId}`;
+    details = hasAnyCred
+      ? 'Credentials delivered to client dashboard'
+      : cleanNote
+        ? `Delivery update: ${cleanNote}`
+        : `Assigned ID: ${newExternalId}`;
   } else if (action === 'update') {
     payload.externalAccountId = cleanNote;
-    logAction = 'Updated order delivery message';
-    details = cleanNote ? `Update: ${cleanNote}` : 'Cleared update message';
+    logAction = 'Updated order delivery details';
+    details = hasAnyCred
+      ? 'Updated FB & email credentials for client'
+      : cleanNote
+        ? `Update: ${cleanNote}`
+        : 'Cleared update message';
   } else if (action === 'replace') {
     const nextRep = Math.max(0, account.replacementsRemaining - 1);
     const replacementId = `ACT-${account.platform.slice(0, 2).toUpperCase()}-${Math.floor(100000 + Math.random() * 899999)}`;

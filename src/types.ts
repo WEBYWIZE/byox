@@ -39,6 +39,10 @@ export interface AgencyAdAccount {
   priceInr: number;
   externalAccountId: string;
   planLabel: string;
+  deliveryFbId?: string;
+  deliveryFbPassword?: string;
+  deliveryEmail?: string;
+  deliveryEmailPassword?: string;
   createdAt: Date | null;
   updatedAt: Date | null;
 }
