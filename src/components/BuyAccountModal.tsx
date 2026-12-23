@@ -413,7 +413,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 20 }}
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full max-w-[1040px] max-h-[94dvh] overflow-y-auto overscroll-contain bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-[24px] sm:rounded-[28px] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.55)] grid grid-cols-1 lg:grid-cols-12"
+            className="relative z-10 w-full max-w-[1040px] max-h-[94dvh] overflow-y-auto overscroll-contain bg-white dark:bg-slate-900 text-[#070B14] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-t-[24px] sm:rounded-[28px] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.55)] grid grid-cols-1 lg:grid-cols-12"
           >
             {/* Left Column: Animated Confirmation OR Dedicated Form */}
             {confirmedOrder ? (
@@ -689,11 +689,11 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                           key={idx}
                           className="rounded-2xl border border-slate-200 dark:border-slate-700 p-4 space-y-3"
                         >
-                          <div className="text-xs font-bold text-[#0052FF]">
+                          <div className="text-xs font-bold text-[#0052FF] dark:text-blue-400">
                             Ad account {idx + 1}
                           </div>
                           <div>
-                            <label className="block text-xs font-semibold mb-1">
+                            <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1">
                               Ad account name
                             </label>
                             <input
@@ -706,7 +706,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-semibold mb-1">
+                            <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1">
                               Business Manager (BM) IDs{' '}
                               <span className="font-normal text-slate-400">
                                 1 required, up to 3
@@ -757,7 +757,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                       {sectionHeader('1', 'Contact Information')}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold mb-1.5">Full Name</label>
+                          <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1.5">Full Name</label>
                           <input
                             type="text"
                             required
@@ -768,7 +768,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold mb-1.5">
+                          <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1.5">
                             WhatsApp Number
                           </label>
                           <input
@@ -782,7 +782,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                         </div>
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold mb-1.5">
+                        <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1.5">
                           Email Address
                         </label>
                         <input
@@ -803,7 +803,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                         'Required to transfer page admin access directly to your profile.'
                       )}
                       <div>
-                        <label className="block text-xs font-semibold mb-1.5">
+                        <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1.5">
                           Facebook Profile URL
                         </label>
                         <input
@@ -816,7 +816,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold mb-1.5">
+                        <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1.5">
                           Facebook Registered Email
                         </label>
                         <input
@@ -834,18 +834,18 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                       {sectionHeader('3', 'Order Information')}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div className="sm:col-span-2">
-                          <label className="block text-xs font-semibold mb-1.5">
+                          <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1.5">
                             Service Required
                           </label>
                           <div className="w-full px-3.5 py-2.5 rounded-xl border border-[#0052FF]/30 bg-[#EEF4FF]/60 dark:bg-[#0052FF]/15 text-sm font-semibold text-[#070B14] dark:text-white flex items-center justify-between gap-2">
                             <span className="truncate">{activePkg.title}</span>
-                            <span className="font-mono text-xs font-bold text-[#0052FF] shrink-0">
+                            <span className="font-mono text-xs font-bold text-[#0052FF] dark:text-blue-400 shrink-0">
                               {formatUsd(activePkg.priceUsd).replace('.00', '')}
                             </span>
                           </div>
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold mb-1.5">Quantity</label>
+                          <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1.5">Quantity</label>
                           <input
                             type="number"
                             min={1}
@@ -880,7 +880,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                         'Where we deliver your verified FB profile and original email login.'
                       )}
                       <div>
-                        <label className="block text-xs font-semibold mb-1.5">Full Name</label>
+                        <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1.5">Full Name</label>
                         <input
                           type="text"
                           required
@@ -892,7 +892,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold mb-1.5">
+                          <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1.5">
                             Email Address
                           </label>
                           <input
@@ -905,7 +905,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold mb-1.5">
+                          <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1.5">
                             WhatsApp Number
                           </label>
                           <input
@@ -924,18 +924,18 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                       {sectionHeader('2', 'Order Information')}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div className="sm:col-span-2">
-                          <label className="block text-xs font-semibold mb-1.5">
+                          <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1.5">
                             Service Required
                           </label>
                           <div className="w-full px-3.5 py-2.5 rounded-xl border border-[#0052FF]/30 bg-[#EEF4FF]/60 dark:bg-[#0052FF]/15 text-sm font-semibold text-[#070B14] dark:text-white flex items-center justify-between gap-2">
                             <span className="truncate">{activePkg.title}</span>
-                            <span className="font-mono text-xs font-bold text-[#0052FF] shrink-0">
+                            <span className="font-mono text-xs font-bold text-[#0052FF] dark:text-blue-400 shrink-0">
                               {formatUsd(activePkg.priceUsd).replace('.00', '')}
                             </span>
                           </div>
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold mb-1.5">Quantity</label>
+                          <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1.5">Quantity</label>
                           <input
                             type="number"
                             min={1}
@@ -967,7 +967,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                       {sectionHeader('1', 'Contact Information')}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold mb-1.5">Full Name</label>
+                          <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1.5">Full Name</label>
                           <input
                             type="text"
                             required
@@ -978,7 +978,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold mb-1.5">
+                          <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1.5">
                             WhatsApp Number
                           </label>
                           <input
@@ -992,7 +992,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                         </div>
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold mb-1.5">
+                        <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1.5">
                           Email Address
                         </label>
                         <input
@@ -1013,7 +1013,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                         'We send your BM admin invitation link to this email.'
                       )}
                       <div>
-                        <label className="block text-xs font-semibold mb-1.5">
+                        <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1.5">
                           Registered Email
                         </label>
                         <input
@@ -1047,7 +1047,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                                 {pkg.title}
                               </div>
                               <div className="flex items-center justify-between mt-1">
-                                <span className="font-mono text-xs font-extrabold text-[#0052FF] tabular-nums">
+                                <span className="font-mono text-xs font-extrabold text-[#0052FF] dark:text-blue-400 tabular-nums">
                                   {formatUsd(pkg.priceUsd).replace('.00', '')}
                                 </span>
                                 <span className="text-[10px] text-slate-500">{pkg.spendTier}</span>
@@ -1058,7 +1058,7 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
                       </div>
 
                       <div className="max-w-[160px]">
-                        <label className="block text-xs font-semibold mb-1.5">Quantity</label>
+                        <label className="block text-xs font-semibold text-[#070B14] dark:text-slate-200 mb-1.5">Quantity</label>
                         <input
                           type="number"
                           min={1}
@@ -1078,12 +1078,12 @@ export const BuyAccountModal: React.FC<BuyAccountModalProps> = ({
 
               {/* Terms & Submit */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
-                <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+                <label className="flex items-center gap-2.5 text-sm text-[#070B14] dark:text-slate-200 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={agreed}
                     onChange={(e) => setAgreed(e.target.checked)}
-                    className="w-4 h-4 rounded border-slate-300 text-[#0052FF] focus:ring-[#0052FF]"
+                    className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 accent-[#0052FF] text-[#0052FF] focus:ring-[#0052FF]"
                   />
                   <span>
                     I agree to the{' '}

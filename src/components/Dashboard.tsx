@@ -315,23 +315,23 @@ const SECTION_LABELS: Record<DashboardSection, string> = {
 const STATUS_STYLE: Record<AgencyAdAccount['status'], { label: string; cls: string }> = {
   active: {
     label: 'Active',
-    cls: 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60',
+    cls: 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 dark:ring-1 dark:ring-inset dark:ring-emerald-500/25',
   },
   pending: {
     label: 'Pending',
-    cls: 'text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60',
+    cls: 'text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/15 dark:ring-1 dark:ring-inset dark:ring-amber-500/25',
   },
   replacement_requested: {
     label: 'Replacement requested',
-    cls: 'text-[#0052FF] dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60',
+    cls: 'text-[#0052FF] dark:text-blue-300 bg-blue-50 dark:bg-[#0052FF]/20 dark:ring-1 dark:ring-inset dark:ring-blue-400/25',
   },
   replaced: {
     label: 'Replaced',
-    cls: 'text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800',
+    cls: 'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 dark:ring-1 dark:ring-inset dark:ring-slate-700',
   },
   suspended: {
     label: 'Suspended',
-    cls: 'text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/60',
+    cls: 'text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-500/15 dark:ring-1 dark:ring-inset dark:ring-red-500/25',
   },
 };
 
@@ -1533,7 +1533,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                               aria-label="Cards view"
                               className={`p-1.5 rounded-md cursor-pointer ${
                                 accountViewMode === 'cards'
-                                  ? 'bg-white dark:bg-slate-700 shadow-xs text-[#0052FF]'
+                                  ? 'bg-white dark:bg-slate-700 shadow-xs text-[#0052FF] dark:text-blue-300'
                                   : 'text-slate-500'
                               }`}
                             >
@@ -1544,7 +1544,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                               aria-label="Table view"
                               className={`p-1.5 rounded-md cursor-pointer ${
                                 accountViewMode === 'table'
-                                  ? 'bg-white dark:bg-slate-700 shadow-xs text-[#0052FF]'
+                                  ? 'bg-white dark:bg-slate-700 shadow-xs text-[#0052FF] dark:text-blue-300'
                                   : 'text-slate-500'
                               }`}
                             >
@@ -1577,7 +1577,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                               </div>
                             </div>
                             <div className="md:col-span-7 text-center md:text-left">
-                              <div className="text-xs font-semibold text-[#0052FF] mb-2">
+                              <div className="text-xs font-semibold text-[#0052FF] dark:text-blue-400 mb-2">
                                 Ready to launch
                               </div>
                               <h3 className="font-display font-extrabold text-2xl sm:text-3xl text-[#070B14] dark:text-white tracking-tight text-balance">
@@ -1663,7 +1663,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                   <div className="rounded-xl bg-[#F4F7FC] dark:bg-slate-800/70 p-2.5">
                                     <div className="flex items-center justify-between text-[10px]">
                                       <span className="text-slate-400">Replacements</span>
-                                      <span className="font-mono font-bold text-[#0052FF] tabular-nums">
+                                      <span className="font-mono font-bold text-[#0052FF] dark:text-blue-400 tabular-nums">
                                         {acc.replacementsRemaining} left
                                       </span>
                                     </div>
@@ -1723,7 +1723,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                 <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
                                   <button
                                     onClick={() => setBmDetailAccount(acc)}
-                                    className="font-mono text-[#0052FF] hover:underline cursor-pointer"
+                                    className="font-mono text-[#0052FF] dark:text-blue-400 hover:underline cursor-pointer"
                                   >
                                     {acc.bmIds.length} BM ID{acc.bmIds.length > 1 ? 's' : ''}
                                   </button>
@@ -1797,7 +1797,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                       <td className="py-3.5 px-4">
                                         <button
                                           onClick={() => setBmDetailAccount(acc)}
-                                          className="font-mono text-xs text-[#0052FF] hover:underline cursor-pointer"
+                                          className="font-mono text-xs text-[#0052FF] dark:text-blue-400 hover:underline cursor-pointer"
                                         >
                                           {acc.bmIds[0]} {acc.bmIds.length > 1 ? `(+${acc.bmIds.length - 1})` : ''}
                                         </button>
@@ -1893,7 +1893,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                             href={explorer}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1 font-mono text-[11px] text-[#0052FF] hover:underline"
+                                            className="inline-flex items-center gap-1 font-mono text-[11px] text-[#0052FF] dark:text-blue-400 hover:underline"
                                           >
                                             {tx.txHash.slice(0, 10)}…
                                             <ExternalLink className="w-3 h-3" />
@@ -1904,7 +1904,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                       </td>
                                       <td
                                         className={`py-3 px-4 text-right font-mono font-bold tabular-nums ${
-                                          tx.amountUsd >= 0 ? 'text-emerald-600' : ''
+                                          tx.amountUsd >= 0
+                                            ? 'text-emerald-600 dark:text-emerald-400'
+                                            : ''
                                         }`}
                                       >
                                         {tx.amountUsd >= 0 ? '+' : ''}
@@ -1952,7 +1954,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                     Issue Replacement Now
                                   </button>
                                 ) : (
-                                  <span className="text-xs font-semibold text-[#0052FF]">
+                                  <span className="text-xs font-semibold text-[#0052FF] dark:text-blue-400">
                                     {STATUS_STYLE[acc.status].label}
                                   </span>
                                 )}
@@ -2363,7 +2365,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                       <ChevronRight className="w-3.5 h-3.5" />
                                     </button>
                                   ) : (
-                                    <div className="text-xs font-semibold text-[#0052FF] mb-2">
+                                    <div className="text-xs font-semibold text-[#0052FF] dark:text-blue-400 mb-2">
                                       Dedicated desk
                                     </div>
                                   )}
@@ -2533,11 +2535,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                               <button
                                                 type="button"
                                                 onClick={() => handleCopy(acc.externalAccountId)}
-                                                className="p-1.5 rounded-lg bg-white/80 dark:bg-slate-900/70 text-[#0052FF] hover:bg-white cursor-pointer shrink-0"
+                                                className="p-1.5 rounded-lg bg-white/80 dark:bg-slate-900/80 text-[#0052FF] dark:text-blue-300 hover:bg-white dark:hover:bg-slate-800 cursor-pointer shrink-0 transition-colors"
                                                 title="Copy update"
                                               >
                                                 {copiedId === acc.externalAccountId ? (
-                                                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                                  <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                                                 ) : (
                                                   <Copy className="w-3.5 h-3.5" />
                                                 )}
@@ -2721,7 +2723,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                             <button
                                               type="button"
                                               onClick={() => setBmDetailAccount(acc)}
-                                              className="font-semibold text-[#0052FF] hover:underline cursor-pointer truncate"
+                                              className="font-semibold text-[#0052FF] dark:text-blue-400 hover:underline cursor-pointer truncate"
                                             >
                                               All details
                                             </button>
@@ -2730,7 +2732,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                       ) : (
                                         <button
                                           onClick={() => setBmDetailAccount(acc)}
-                                          className="font-mono text-[#0052FF] hover:underline cursor-pointer"
+                                          className="font-mono text-[#0052FF] dark:text-blue-400 hover:underline cursor-pointer"
                                         >
                                           {acc.bmIds.length} BM ID{acc.bmIds.length > 1 ? 's' : ''}
                                         </button>
@@ -2797,7 +2799,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                           <button
                                             disabled={busyId === acc.id}
                                             onClick={() => handleAdminAccountAction(acc, 'suspend')}
-                                            className="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 font-semibold cursor-pointer"
+                                            className="px-2.5 py-1.5 rounded-lg bg-red-50 dark:bg-red-500/15 hover:bg-red-100 dark:hover:bg-red-500/25 text-red-600 dark:text-red-300 font-semibold transition-colors cursor-pointer"
                                           >
                                             Pause
                                           </button>
@@ -3011,11 +3013,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                             <button
                                               type="button"
                                               onClick={() => handleCopy(acc.externalAccountId)}
-                                              className="p-1.5 rounded-lg bg-white/85 dark:bg-slate-900/70 text-[#0052FF] hover:bg-white cursor-pointer shrink-0"
+                                              className="p-1.5 rounded-lg bg-white/85 dark:bg-slate-900/80 text-[#0052FF] dark:text-blue-300 hover:bg-white dark:hover:bg-slate-800 cursor-pointer shrink-0 transition-colors"
                                               title="Copy update"
                                             >
                                               {copiedId === acc.externalAccountId ? (
-                                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                                <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                                               ) : (
                                                 <Copy className="w-3.5 h-3.5" />
                                               )}
@@ -3140,7 +3142,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                         <button
                                           type="button"
                                           onClick={() => setBmDetailAccount(acc)}
-                                          className="font-semibold text-[#0052FF] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                          className="font-semibold text-[#0052FF] dark:text-blue-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
                                         >
                                           Full Details
                                           <ChevronRight className="w-3.5 h-3.5" />
@@ -3497,19 +3499,36 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                   <stop offset="95%" stopColor="#FF5B22" stopOpacity={0.01} />
                                 </linearGradient>
                               </defs>
-                              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.16)" vertical={false} />
-                              <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                              <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                              <CartesianGrid
+                                strokeDasharray="3 3"
+                                stroke={darkMode ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.18)'}
+                                vertical={false}
+                              />
+                              <XAxis
+                                dataKey="label"
+                                tick={{ fontSize: 12, fill: darkMode ? '#94a3b8' : '#64748b' }}
+                                axisLine={false}
+                                tickLine={false}
+                              />
+                              <YAxis
+                                allowDecimals={false}
+                                tick={{ fontSize: 12, fill: darkMode ? '#94a3b8' : '#64748b' }}
+                                axisLine={false}
+                                tickLine={false}
+                              />
                               <Tooltip
                                 contentStyle={{
                                   borderRadius: 14,
-                                  border: '1px solid rgba(255,255,255,0.12)',
-                                  backgroundColor: '#070B14',
+                                  border: darkMode
+                                    ? '1px solid rgba(148,163,184,0.22)'
+                                    : '1px solid rgba(255,255,255,0.12)',
+                                  backgroundColor: darkMode ? '#0F172A' : '#070B14',
                                   color: '#FFFFFF',
                                   fontSize: 12,
-                                  boxShadow: '0 20px 40px -15px rgba(7,11,20,0.45)',
+                                  boxShadow: '0 20px 40px -15px rgba(7,11,20,0.6)',
                                 }}
                                 itemStyle={{ color: '#E2E8F0' }}
+                                labelStyle={{ color: '#94A3B8', fontWeight: 600 }}
                               />
                               <Area
                                 type="monotone"
@@ -3580,11 +3599,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                   <Tooltip
                                     contentStyle={{
                                       borderRadius: 12,
-                                      border: 'none',
-                                      backgroundColor: '#070B14',
+                                      border: darkMode ? '1px solid rgba(148,163,184,0.22)' : 'none',
+                                      backgroundColor: darkMode ? '#0F172A' : '#070B14',
                                       color: '#fff',
                                       fontSize: 12,
                                     }}
+                                    itemStyle={{ color: '#E2E8F0' }}
                                   />
                                 </PieChart>
                               </ResponsiveContainer>
@@ -3624,7 +3644,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                           <h2 className="font-display font-bold text-lg">Recent activity</h2>
                           <button
                             onClick={() => onSectionChange('activity')}
-                            className="text-xs font-semibold text-[#0052FF] hover:underline cursor-pointer"
+                            className="text-xs font-semibold text-[#0052FF] dark:text-blue-400 hover:underline cursor-pointer"
                           >
                             View all →
                           </button>
@@ -3664,7 +3684,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                           <h2 className="font-display font-bold text-lg">Popular packages</h2>
                           <button
                             onClick={() => onSectionChange('accounts')}
-                            className="text-xs font-semibold text-[#0052FF] hover:underline cursor-pointer"
+                            className="text-xs font-semibold text-[#0052FF] dark:text-blue-400 hover:underline cursor-pointer"
                           >
                             All 6 →
                           </button>
@@ -3947,7 +3967,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                       onClick={() =>
                                         setWithdrawAmount(profile.walletUsd.toFixed(2))
                                       }
-                                      className="text-[#0052FF] hover:underline cursor-pointer"
+                                      className="text-[#0052FF] dark:text-blue-400 hover:underline cursor-pointer"
                                     >
                                       Max {formatUsd(profile.walletUsd)}
                                     </button>
@@ -4071,7 +4091,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
                           <div>
                             <h2 className="font-display font-bold text-sm flex items-center gap-2">
-                              <Shield className="w-4 h-4 text-[#0052FF]" />
+                              <Shield className="w-4 h-4 text-[#0052FF] dark:text-blue-400" />
                               Pending verifications ({pendingDeposits.length + pendingWithdrawals.length})
                             </h2>
                             <p className="text-xs text-slate-500 mt-0.5">
@@ -4111,7 +4131,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                     <span className="text-slate-300 dark:text-slate-700">·</span>
                                     <span
                                       className={`font-mono font-bold tabular-nums ${
-                                        isWithdraw ? 'text-[#FF5B22]' : 'text-emerald-600'
+                                        isWithdraw
+                                          ? 'text-[#FF5B22]'
+                                          : 'text-emerald-600 dark:text-emerald-400'
                                       }`}
                                     >
                                       {isWithdraw ? '-' : '+'}
@@ -4138,7 +4160,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                           href={explorer}
                                           target="_blank"
                                           rel="noopener noreferrer"
-                                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0052FF] hover:underline"
+                                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0052FF] dark:text-blue-400 hover:underline"
                                         >
                                           Verify
                                           <ExternalLink className="w-3 h-3" />
@@ -4321,7 +4343,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                           href={explorer}
                                           target="_blank"
                                           rel="noopener noreferrer"
-                                          className="inline-flex items-center gap-1 byox-code text-[11.5px] text-[#0052FF] hover:underline"
+                                          className="inline-flex items-center gap-1 byox-code text-[11.5px] text-[#0052FF] dark:text-blue-400 hover:underline"
                                         >
                                           {tx.txHash.slice(0, 10)}…
                                           <ExternalLink className="w-3 h-3" />
@@ -4476,7 +4498,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                               >
                                 <td className="py-3.5 px-4">
                                   <div className="flex items-center gap-3">
-                                    <div className="w-9 h-9 rounded-full bg-[#EEF4FF] dark:bg-[#0052FF]/20 text-[#0052FF] font-bold text-xs flex items-center justify-center shrink-0">
+                                    <div className="w-9 h-9 rounded-full bg-[#EEF4FF] dark:bg-[#0052FF]/20 text-[#0052FF] dark:text-blue-300 font-bold text-xs flex items-center justify-center shrink-0">
                                       {u.displayName.charAt(0).toUpperCase()}
                                     </div>
                                     <div>
@@ -4546,7 +4568,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                               className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors cursor-pointer ${
                                 activityFilter === cat
                                   ? 'bg-[#070B14] dark:bg-[#0052FF] text-white'
-                                  : 'text-slate-600 dark:text-slate-400 hover:text-[#070B14]'
+                                  : 'text-slate-600 dark:text-slate-400 hover:text-[#070B14] dark:hover:text-white'
                               }`}
                             >
                               {cat}
@@ -4559,7 +4581,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         {activityUserFilter && (
                           <button
                             onClick={() => setActivityUserFilter('')}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EEF4FF] text-[#0052FF] text-xs font-semibold cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EEF4FF] dark:bg-[#0052FF]/20 text-[#0052FF] dark:text-blue-300 text-xs font-semibold cursor-pointer"
                           >
                             {activityUserFilter}
                             <X className="w-3.5 h-3.5" />
@@ -4675,7 +4697,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 key={item.id}
                 onClick={() => onSectionChange(item.id)}
                 className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
-                  active ? 'text-[#0052FF]' : 'text-slate-500 dark:text-slate-400'
+                  active
+                    ? 'text-[#0052FF] dark:text-blue-400'
+                    : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 {active && (
@@ -4734,7 +4758,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="relative z-10 w-full max-w-[380px] h-full bg-white dark:bg-[#0B101B] border-l border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-2xl overflow-y-auto"
+              className="relative z-10 w-full max-w-[380px] h-full bg-white dark:bg-[#0B101B] text-[#070B14] dark:text-slate-100 border-l border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-2xl overflow-y-auto"
             >
               <div className="space-y-6">
                 <div className="flex items-start justify-between">
@@ -4751,7 +4775,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   </div>
                   <button
                     onClick={() => setSelectedUserDrawer(null)}
-                    className="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -4895,7 +4919,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             <button
                               type="button"
                               onClick={() => setConfirmDrawerDelete(true)}
-                              className="w-full py-2.5 rounded-xl border border-red-200 dark:border-red-900 text-red-600 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                              className="w-full py-2.5 rounded-xl border border-red-200 dark:border-red-900 text-red-600 dark:text-red-300 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center justify-center gap-1.5 cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               Delete User Account
@@ -4926,7 +4950,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="relative z-10 w-full max-w-[420px] bg-white dark:bg-[#0B101B] border border-slate-200 dark:border-slate-800 rounded-2xl p-6"
+              className="relative z-10 w-full max-w-[420px] bg-white dark:bg-[#0B101B] text-[#070B14] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-2xl p-6"
             >
               <div className="flex items-start justify-between mb-4">
                 <div>
@@ -4937,7 +4961,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </div>
                 <button
                   onClick={() => setBmDetailAccount(null)}
-                  className="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -4965,7 +4989,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     <span className="text-xs text-slate-500 shrink-0">{row.label}</span>
                     <button
                       onClick={() => handleCopy(row.value)}
-                      className="font-mono text-xs font-semibold flex items-center gap-1.5 text-[#0052FF] cursor-pointer truncate"
+                      className="font-mono text-xs font-semibold flex items-center gap-1.5 text-[#0052FF] dark:text-blue-400 cursor-pointer truncate"
                     >
                       <span className="truncate">{row.value}</span>
                       {copiedId === row.value ? (
@@ -5097,11 +5121,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-              className="relative z-10 w-full max-w-[520px] max-h-[90vh] overflow-y-auto bg-white dark:bg-[#0B101B] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-[0_32px_90px_-24px_rgba(7,11,20,0.55)] space-y-5"
+              className="relative z-10 w-full max-w-[520px] max-h-[90vh] overflow-y-auto bg-white dark:bg-[#0B101B] text-[#070B14] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-[0_32px_90px_-24px_rgba(7,11,20,0.55)] space-y-5"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#0052FF]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#0052FF] dark:text-blue-400">
                     Admin Order Fulfillment
                   </div>
                   <h3 className="font-display font-bold text-lg text-[#070B14] dark:text-white mt-0.5">
@@ -5135,7 +5159,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     <button
                       type="button"
                       onClick={() => handleCopy(row.value)}
-                      className="font-semibold text-[#0052FF] hover:underline flex items-center gap-1.5 min-w-0 cursor-pointer"
+                      className="font-semibold text-[#0052FF] dark:text-blue-400 hover:underline flex items-center gap-1.5 min-w-0 cursor-pointer"
                     >
                       <span className="truncate">{row.value}</span>
                       {copiedId === row.value ? (
@@ -5153,7 +5177,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <div className="rounded-2xl bg-[#070B14]/[0.03] dark:bg-slate-900/75 ring-1 ring-slate-200 dark:ring-slate-700/80 p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#070B14] dark:text-white">
-                      <KeyRound className="w-3.5 h-3.5 text-[#0052FF]" />
+                      <KeyRound className="w-3.5 h-3.5 text-[#0052FF] dark:text-blue-400" />
                       FB Account &amp; Email Credentials (4 fields)
                     </span>
                     <span className="text-[10.5px] font-medium text-slate-400">
@@ -5369,7 +5393,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="relative z-10 w-full max-w-[380px] bg-white dark:bg-[#0B101B] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4"
+              className="relative z-10 w-full max-w-[380px] bg-white dark:bg-[#0B101B] text-[#070B14] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4"
             >
               <h3 className="font-display font-bold text-lg">Account settings</h3>
               <div>

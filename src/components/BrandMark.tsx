@@ -109,7 +109,7 @@ export const PlatformIcon: React.FC<{ platform: PlatformType; className?: string
       <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
         <path
           d="M11.6 31.8c-2.6 0-4.6-1.9-4.6-5.2 0-4.4 3.4-10.4 7.7-10.4 2.7 0 4.6 1.8 6.8 5.2l1.6 2.5 1.8-2.8c2.1-3.2 4-4.9 6.6-4.9 4.3 0 7.9 6 7.9 10.4 0 3.3-2 5.2-4.6 5.2-2.6 0-4.7-1.9-7.1-5.8L25.4 22l-2.3 3.9c-2.5 4.1-4.6 5.9-7.5 5.9h-4z"
-          stroke="#0052FF"
+          className="stroke-[#0052FF] dark:stroke-[#60A5FA]"
           strokeWidth="3.8"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -128,10 +128,14 @@ export const PlatformIcon: React.FC<{ platform: PlatformType; className?: string
     );
   }
   return (
-    <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
+    <svg
+      viewBox="0 0 48 48"
+      className={`text-[#0A0E17] dark:text-white ${className}`}
+      aria-hidden="true"
+    >
       <path
         d="M30.5 8c1.1 4.1 4.2 7.2 8.3 8.1v6.2c-3.1-.1-6-.9-8.5-2.4v10.8c0 6.9-5.6 12.5-12.5 12.5S5.3 37.6 5.3 30.7c0-6.6 5.1-12 11.6-12.5v6.4c-3 .5-5.3 3.1-5.3 6.2 0 3.5 2.8 6.3 6.3 6.3s6.3-2.8 6.3-6.3V8h6.3z"
-        fill="#0A0E17"
+        fill="currentColor"
       />
       <path
         d="M28.5 10c1 3.7 3.8 6.6 7.5 7.5"

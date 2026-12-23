@@ -137,7 +137,7 @@ export const AddAdFundModal: React.FC<AddAdFundModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 12 }}
             transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-            className="relative z-10 w-full max-w-[480px] max-h-[92vh] overflow-y-auto bg-white dark:bg-[#0B101B] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-[0_32px_90px_-24px_rgba(7,11,20,0.6)]"
+            className="relative z-10 w-full max-w-[480px] max-h-[92vh] overflow-y-auto bg-white dark:bg-[#0B101B] text-[#070B14] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-[0_32px_90px_-24px_rgba(7,11,20,0.6)]"
           >
             {receipt ? (
               <motion.div
@@ -218,7 +218,7 @@ export const AddAdFundModal: React.FC<AddAdFundModalProps> = ({
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500">Ledger Reference</span>
-                    <span className="font-mono font-semibold text-[#0052FF]">
+                    <span className="font-mono font-semibold text-[#0052FF] dark:text-blue-400">
                       {receipt.referenceId}
                     </span>
                   </div>

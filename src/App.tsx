@@ -31,7 +31,13 @@ function ByoxApp() {
   const [authReady, setAuthReady] = useState(false);
   const [view, setView] = useState<'landing' | 'dashboard'>('landing');
   const [dashboardSection, setDashboardSection] = useState<DashboardSection>('overview');
-  const [darkMode, setDarkMode] = useState(false);
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('byox_dark_mode') === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
@@ -64,6 +70,11 @@ function ByoxApp() {
       document.documentElement.classList.add('dark');
     } else {
       document.documentElement.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem('byox_dark_mode', darkMode ? '1' : '0');
+    } catch {
+      // ignore storage errors
     }
   }, [darkMode]);
 

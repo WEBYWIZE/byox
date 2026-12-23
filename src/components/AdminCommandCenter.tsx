@@ -967,13 +967,13 @@ export const AdminCommandCenter: React.FC<AdminCommandCenterProps> = ({
                             className={`w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center shrink-0 ${
                               u.role === 'admin'
                                 ? 'bg-[#070B14] dark:bg-[#0052FF] text-white'
-                                : 'bg-[#EEF4FF] dark:bg-[#0052FF]/20 text-[#0052FF]'
+                                : 'bg-[#EEF4FF] dark:bg-[#0052FF]/20 text-[#0052FF] dark:text-blue-300'
                             }`}
                           >
                             {u.displayName.charAt(0).toUpperCase()}
                           </div>
                           <div>
-                            <div className="font-semibold text-sm group-hover:text-[#0052FF] transition-colors flex items-center gap-1.5">
+                            <div className="font-semibold text-sm group-hover:text-[#0052FF] dark:group-hover:text-blue-400 transition-colors flex items-center gap-1.5">
                               <span>{u.displayName}</span>
                               {isOwner && (
                                 <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 text-[9.5px] font-bold uppercase tracking-wide">
@@ -1232,7 +1232,7 @@ export const AdminCommandCenter: React.FC<AdminCommandCenterProps> = ({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
               onSubmit={handleConfirmWalletAdjust}
-              className="relative z-10 w-full max-w-[400px] bg-white dark:bg-[#0B101B] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4"
+              className="relative z-10 w-full max-w-[400px] bg-white dark:bg-[#0B101B] text-[#070B14] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4"
             >
               <div className="flex items-start justify-between">
                 <div>
@@ -1247,7 +1247,7 @@ export const AdminCommandCenter: React.FC<AdminCommandCenterProps> = ({
                 <button
                   type="button"
                   onClick={() => setWalletTarget(null)}
-                  className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1263,7 +1263,7 @@ export const AdminCommandCenter: React.FC<AdminCommandCenterProps> = ({
                   className={`py-2 rounded-lg cursor-pointer transition-colors ${
                     walletDirection === 'credit'
                       ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'text-slate-500'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-[#070B14] dark:hover:text-white'
                   }`}
                 >
                   + Add USDT
@@ -1277,7 +1277,7 @@ export const AdminCommandCenter: React.FC<AdminCommandCenterProps> = ({
                   className={`py-2 rounded-lg cursor-pointer transition-colors ${
                     walletDirection === 'debit'
                       ? 'bg-red-600 text-white shadow-xs'
-                      : 'text-slate-500'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-[#070B14] dark:hover:text-white'
                   }`}
                 >
                   − Deduct USDT
@@ -1301,7 +1301,7 @@ export const AdminCommandCenter: React.FC<AdminCommandCenterProps> = ({
                       key={preset}
                       type="button"
                       onClick={() => setWalletAmount(preset)}
-                      className="flex-1 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-[#EEF4FF] hover:text-[#0052FF] text-[11px] font-mono font-semibold cursor-pointer"
+                      className="flex-1 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-[#EEF4FF] dark:hover:bg-[#0052FF]/20 hover:text-[#0052FF] dark:hover:text-blue-300 text-[11px] font-mono font-semibold cursor-pointer transition-colors"
                     >
                       ${preset}
                     </button>
@@ -1310,7 +1310,7 @@ export const AdminCommandCenter: React.FC<AdminCommandCenterProps> = ({
               </div>
 
               {walletError && (
-                <div className="text-xs text-red-600 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-xl px-3 py-2">
+                <div className="text-xs text-red-600 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-xl px-3 py-2">
                   {walletError}
                 </div>
               )}
@@ -1355,10 +1355,10 @@ export const AdminCommandCenter: React.FC<AdminCommandCenterProps> = ({
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
-              className="relative z-10 w-full max-w-[400px] bg-white dark:bg-[#0B101B] border border-red-200 dark:border-red-900/60 rounded-2xl p-6 shadow-2xl space-y-4"
+              className="relative z-10 w-full max-w-[400px] bg-white dark:bg-[#0B101B] text-[#070B14] dark:text-slate-100 border border-red-200 dark:border-red-900/60 rounded-2xl p-6 shadow-2xl space-y-4"
             >
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/60 text-red-600 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div>

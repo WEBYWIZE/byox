@@ -296,11 +296,11 @@ export const AdminPaymentPortal: React.FC<AdminPaymentPortalProps> = ({
             </div>
 
             <div className="flex flex-col sm:flex-row items-center gap-4">
-              <div className="bg-white p-2.5 rounded-xl border border-slate-200/90 shrink-0">
+              <div className="bg-white p-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700 shrink-0">
                 {trcValid ? (
                   <QRCodeSVG value={cleanTrc} size={96} level="M" includeMargin={false} />
                 ) : (
-                  <div className="w-24 h-24 rounded-lg bg-slate-100 flex items-center justify-center text-[11px] font-medium text-slate-400 text-center px-2">
+                  <div className="w-24 h-24 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[11px] font-medium text-slate-400 dark:text-slate-300 text-center px-2">
                     Invalid address
                   </div>
                 )}
@@ -347,7 +347,7 @@ export const AdminPaymentPortal: React.FC<AdminPaymentPortalProps> = ({
               <div className="mt-auto pt-3 border-t border-slate-200/80 dark:border-slate-800 text-[12px] text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-1.5">
                 <span className="text-slate-400">Live:</span>
                 <span className="byox-code text-slate-500">{maskAddress(paymentConfig.trc20Address)}</span>
-                <ArrowRight className="w-3 h-3 text-[#0052FF]" />
+                <ArrowRight className="w-3 h-3 text-[#0052FF] dark:text-blue-400" />
                 <span className="byox-code font-medium text-[#0052FF] dark:text-blue-400">
                   {cleanTrc ? maskAddress(cleanTrc) : 'empty'}
                 </span>
@@ -398,11 +398,11 @@ export const AdminPaymentPortal: React.FC<AdminPaymentPortalProps> = ({
             </div>
 
             <div className="flex flex-col sm:flex-row items-center gap-4">
-              <div className="bg-white p-2.5 rounded-xl border border-slate-200/90 shrink-0">
+              <div className="bg-white p-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700 shrink-0">
                 {bepValid ? (
                   <QRCodeSVG value={cleanBep} size={96} level="M" includeMargin={false} />
                 ) : (
-                  <div className="w-24 h-24 rounded-lg bg-slate-100 flex items-center justify-center text-[11px] font-medium text-slate-400 text-center px-2">
+                  <div className="w-24 h-24 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[11px] font-medium text-slate-400 dark:text-slate-300 text-center px-2">
                     Invalid address
                   </div>
                 )}
@@ -449,7 +449,7 @@ export const AdminPaymentPortal: React.FC<AdminPaymentPortalProps> = ({
               <div className="mt-auto pt-3 border-t border-slate-200/80 dark:border-slate-800 text-[12px] text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-1.5">
                 <span className="text-slate-400">Live:</span>
                 <span className="byox-code text-slate-500">{maskAddress(paymentConfig.bep20Address)}</span>
-                <ArrowRight className="w-3 h-3 text-[#0052FF]" />
+                <ArrowRight className="w-3 h-3 text-[#0052FF] dark:text-blue-400" />
                 <span className="byox-code font-medium text-[#0052FF] dark:text-blue-400">
                   {cleanBep ? maskAddress(cleanBep) : 'empty'}
                 </span>
@@ -559,7 +559,7 @@ export const AdminPaymentPortal: React.FC<AdminPaymentPortalProps> = ({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.98, y: 10 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 w-full max-w-[480px] bg-white dark:bg-[#0D111A] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-2xl space-y-5"
+              className="relative z-10 w-full max-w-[480px] bg-white dark:bg-[#0D111A] text-[#070B14] dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-2xl space-y-5"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>

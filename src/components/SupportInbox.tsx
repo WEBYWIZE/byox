@@ -769,7 +769,7 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
           {isAdmin && !selectedClientUid ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
               <div className="w-16 h-16 rounded-2xl bg-white dark:bg-[#0B101B] border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-center mb-4">
-                <MessageSquare className="w-7 h-7 text-[#0052FF]" />
+                <MessageSquare className="w-7 h-7 text-[#0052FF] dark:text-blue-400" />
               </div>
               <h2 className="font-display font-bold text-xl text-[#070B14] dark:text-white">
                 BYOX Live Support Inbox
@@ -964,7 +964,7 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                 ) : messages.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center max-w-md mx-auto text-center py-6">
                     <div className="w-12 h-12 rounded-2xl bg-white dark:bg-[#0B101B] border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center justify-center mb-3">
-                      <MessageSquare className="w-5 h-5 text-[#0052FF]" />
+                      <MessageSquare className="w-5 h-5 text-[#0052FF] dark:text-blue-400" />
                     </div>
                     <h3 className="font-display font-bold text-base text-[#070B14] dark:text-white">
                       {isAdmin
@@ -1198,7 +1198,7 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
             className="w-full px-5 py-3.5 flex items-center justify-between text-left text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer"
           >
             <span>Previous Ticket History ({legacyTickets.length})</span>
-            <span className="text-xs text-[#0052FF]">{showLegacyTickets ? 'Hide' : 'View'}</span>
+            <span className="text-xs text-[#0052FF] dark:text-blue-400">{showLegacyTickets ? 'Hide' : 'View'}</span>
           </button>
           {showLegacyTickets && (
             <div className="px-5 pb-4 space-y-2.5 border-t border-slate-100 dark:border-slate-800 pt-3">

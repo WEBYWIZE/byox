@@ -281,7 +281,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 14 }}
             transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-            className="relative z-10 w-full max-w-[492px] max-h-[94dvh] overflow-y-auto bg-white dark:bg-[#0D111A] border border-slate-200/90 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl shadow-[0_32px_80px_-24px_rgba(7,11,20,0.45)] pb-[env(safe-area-inset-bottom)]"
+            className="relative z-10 w-full max-w-[492px] max-h-[94dvh] overflow-y-auto bg-white dark:bg-[#0D111A] text-[#070B14] dark:text-slate-100 border border-slate-200/90 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl shadow-[0_32px_80px_-24px_rgba(7,11,20,0.45)] pb-[env(safe-area-inset-bottom)]"
           >
             {/* Header */}
             <div className="sticky top-0 z-20 bg-white/95 dark:bg-[#0D111A]/95 backdrop-blur-md px-6 pt-5 pb-4 border-b border-slate-100 dark:border-slate-800/90">
@@ -623,7 +623,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                         initial={{ opacity: 0, scale: 0.92 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={SPRING_FAST}
-                        className="relative bg-white p-3 rounded-xl border border-slate-200/80 shadow-[0_8px_24px_-12px_rgba(7,11,20,0.18)] shrink-0"
+                        className="relative bg-white p-3 rounded-xl border border-slate-200/80 dark:border-slate-700 shadow-[0_8px_24px_-12px_rgba(7,11,20,0.18)] shrink-0"
                       >
                         <span aria-hidden="true" className="absolute top-1.5 left-1.5 w-3 h-3 border-t-2 border-l-2 border-[#0052FF]/60 rounded-tl-sm" />
                         <span aria-hidden="true" className="absolute top-1.5 right-1.5 w-3 h-3 border-t-2 border-r-2 border-[#0052FF]/60 rounded-tr-sm" />

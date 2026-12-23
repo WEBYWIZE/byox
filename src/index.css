@@ -131,12 +131,63 @@
   border-radius: 9999px;
 }
 
+.dark {
+  color-scheme: dark;
+}
+
+.dark ::selection {
+  background: rgba(59, 130, 246, 0.35);
+  color: #f8fafc;
+}
+
+.dark .byox-dashboard {
+  background-color: #060911;
+  color: #f1f5f9;
+}
+
+/* Guarantee crisp dark-mode contrast for muted copy, placeholders, and dropdowns */
+.dark :where(.text-slate-500):not([class*="dark:text-"]):not(.bg-white):not(.bg-white *):not([class*="bg-white/9"] *) {
+  color: #a3b1c6;
+}
+
+.dark :where(.text-slate-600):not([class*="dark:text-"]):not(.bg-white):not(.bg-white *):not([class*="bg-white/9"] *) {
+  color: #cbd5e1;
+}
+
+.dark :where(.text-slate-400):not([class*="dark:text-"]):not(.bg-white):not(.bg-white *):not([class*="bg-white/9"] *) {
+  color: #94a3b8;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #7c8ca3;
+}
+
+.dark select option {
+  background-color: #0b101b;
+  color: #f1f5f9;
+}
+
+.dark input:-webkit-autofill,
+.dark input:-webkit-autofill:hover,
+.dark input:-webkit-autofill:focus,
+.dark textarea:-webkit-autofill,
+.dark select:-webkit-autofill {
+  -webkit-text-fill-color: #f1f5f9;
+  -webkit-box-shadow: 0 0 0 1000px #0b101b inset;
+  transition: background-color 9999s ease-out 0s;
+}
+
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(248, 250, 252, 0.18);
+  background: rgba(148, 163, 184, 0.24);
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(0, 82, 255, 0.5);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(96, 165, 250, 0.55);
 }
 
 /* Premium ambient & motion keyframes */
@@ -207,6 +258,11 @@
   background: linear-gradient(90deg, rgba(0,82,255,0.04) 25%, rgba(0,82,255,0.12) 50%, rgba(0,82,255,0.04) 75%);
   background-size: 200% 100%;
   animation: byoxShimmer 1.6s linear infinite;
+}
+
+.dark .byox-shimmer {
+  background: linear-gradient(90deg, rgba(59,130,246,0.05) 25%, rgba(59,130,246,0.16) 50%, rgba(59,130,246,0.05) 75%);
+  background-size: 200% 100%;
 }
 
 .byox-btn-shine {
@@ -323,6 +379,14 @@
 
 .byox-spotlight:hover::after {
   opacity: 1;
+}
+
+.dark .byox-spotlight::after {
+  background: radial-gradient(
+    440px circle at var(--mx, 50%) var(--my, 50%),
+    var(--spot-color, rgba(59, 130, 246, 0.14)),
+    transparent 60%
+  );
 }
 
 /* Subtle architectural grid overlay inside dashboard canvas */
