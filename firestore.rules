@@ -82,6 +82,7 @@ service cloud.firestore {
         'status', 'replacementsRemaining', 'priceInr',
         'externalAccountId', 'planLabel',
         'deliveryFbId', 'deliveryFbPassword', 'deliveryEmail', 'deliveryEmailPassword',
+        'adBalanceUsd',
         'createdAt', 'updatedAt'
       ]) &&
       isValidId(data.id) &&
@@ -104,6 +105,7 @@ service cloud.firestore {
       (!('deliveryFbPassword' in data) || isStringMax(data.deliveryFbPassword, 120)) &&
       (!('deliveryEmail' in data) || isStringMax(data.deliveryEmail, 160)) &&
       (!('deliveryEmailPassword' in data) || isStringMax(data.deliveryEmailPassword, 120)) &&
+      (!('adBalanceUsd' in data) || (data.adBalanceUsd is number && data.adBalanceUsd >= 0 && data.adBalanceUsd <= 1000000)) &&
       data.createdAt is timestamp &&
       data.updatedAt is timestamp;
     }
@@ -340,7 +342,8 @@ service cloud.firestore {
           !('deliveryFbId' in incoming()) &&
           !('deliveryFbPassword' in incoming()) &&
           !('deliveryEmail' in incoming()) &&
-          !('deliveryEmailPassword' in incoming())
+          !('deliveryEmailPassword' in incoming()) &&
+          (!('adBalanceUsd' in incoming()) || incoming().adBalanceUsd == 0)
         )) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
@@ -360,7 +363,15 @@ service cloud.firestore {
                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
               // Action: Update BM IDs or account label while pending
               (existing().status == 'pending' &&
-               incoming().diff(existing()).affectedKeys().hasOnly(['bmIds', 'accountName', 'clientName', 'updatedAt']))
+               incoming().diff(existing()).affectedKeys().hasOnly(['bmIds', 'accountName', 'clientName', 'updatedAt'])) ||
+              // Action: Add ad fund (min $100) atomically deducted from owner's USDT wallet
+              (existing().status == 'active' &&
+               incoming().diff(existing()).affectedKeys().hasOnly(['adBalanceUsd', 'updatedAt']) &&
+               incoming().adBalanceUsd is number &&
+               incoming().adBalanceUsd >= existing().get('adBalanceUsd', 0) + 100 &&
+               getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.walletUsd <= get(/databases/$(database)/documents/users/$(request.auth.uid)).data.walletUsd &&
+               (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.walletUsd - getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.walletUsd) >= (incoming().adBalanceUsd - existing().get('adBalanceUsd', 0)) - 0.01 &&
+               (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.walletUsd - getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.walletUsd) <= (incoming().adBalanceUsd - existing().get('adBalanceUsd', 0)) + 0.01)
             )
           )
         );

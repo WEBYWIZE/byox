@@ -43,6 +43,7 @@ export interface AgencyAdAccount {
   deliveryFbPassword?: string;
   deliveryEmail?: string;
   deliveryEmailPassword?: string;
+  adBalanceUsd?: number;
   createdAt: Date | null;
   updatedAt: Date | null;
 }

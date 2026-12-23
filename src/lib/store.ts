@@ -8,6 +8,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   Timestamp,
@@ -98,6 +99,7 @@ function mapAdAccount(data: Record<string, unknown>, id: string): AgencyAdAccoun
     deliveryFbPassword: data.deliveryFbPassword ? String(data.deliveryFbPassword) : '',
     deliveryEmail: data.deliveryEmail ? String(data.deliveryEmail) : '',
     deliveryEmailPassword: data.deliveryEmailPassword ? String(data.deliveryEmailPassword) : '',
+    adBalanceUsd: Number(data.adBalanceUsd ?? 0),
     createdAt: toDate(data.createdAt),
     updatedAt: toDate(data.updatedAt),
   };
@@ -914,6 +916,125 @@ export async function requestAccountReplacement(
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `adAccounts/${account.id}`);
+  }
+}
+
+export async function fundAdAccountFromWallet(
+  profile: UserProfile,
+  account: AgencyAdAccount,
+  amountUsdInput: number
+): Promise<{
+  newAdBalanceUsd: number;
+  newWalletUsd: number;
+  newWalletInr: number;
+  referenceId: string;
+}> {
+  const amountUsd = Math.round(Number(amountUsdInput) * 100) / 100;
+  if (!Number.isFinite(amountUsd) || amountUsd < 100) {
+    throw new Error('Minimum ad fund top-up is $100 USDT.');
+  }
+  if (amountUsd > 100000) {
+    throw new Error('Maximum single ad fund top-up is $100,000 USDT.');
+  }
+  if (account.status !== 'active') {
+    throw new Error('Only active agency ad accounts can be funded.');
+  }
+
+  const userRef = doc(db, 'users', profile.uid);
+  const accRef = doc(db, 'adAccounts', account.id);
+  const txId = `tx_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const txRef = doc(db, 'transactions', txId);
+  const logId = `log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const logRef = doc(db, 'activityLogs', logId);
+  const referenceId = `ADF-${Date.now().toString(36).toUpperCase().slice(-6)}`;
+
+  try {
+    return await runTransaction(db, async (tx) => {
+      const [userSnap, accSnap] = await Promise.all([tx.get(userRef), tx.get(accRef)]);
+      if (!userSnap.exists()) {
+        throw new Error('Wallet profile not found.');
+      }
+      if (!accSnap.exists()) {
+        throw new Error('Agency ad account not found.');
+      }
+
+      const uData = userSnap.data() as Record<string, unknown>;
+      const aData = accSnap.data() as Record<string, unknown>;
+
+      if (String(aData.ownerId || '') !== profile.uid) {
+        throw new Error('Only the account owner can fund this ad account.');
+      }
+      if (String(aData.status || '') !== 'active') {
+        throw new Error('This ad account is not active right now.');
+      }
+
+      const currentWalletUsd = Number(uData.walletUsd ?? 0);
+      const currentWalletInr = Number(uData.walletInr ?? 0);
+      const currentAdBal = Number(aData.adBalanceUsd ?? 0);
+
+      if (currentWalletUsd + 0.001 < amountUsd) {
+        throw new Error(
+          `Insufficient wallet balance. Available: $${currentWalletUsd.toFixed(2)} USDT.`
+        );
+      }
+
+      const newWalletUsd = Math.max(0, Math.round((currentWalletUsd - amountUsd) * 100) / 100);
+      const debitInr = Math.round(amountUsd * INR_PER_USD);
+      const newWalletInr = Math.max(0, Math.min(currentWalletInr, currentWalletInr - debitInr));
+      const actualDebitInr = currentWalletInr - newWalletInr;
+      const newAdBalanceUsd = Math.round((currentAdBal + amountUsd) * 100) / 100;
+
+      tx.update(userRef, {
+        walletUsd: newWalletUsd,
+        walletInr: newWalletInr,
+        updatedAt: serverTimestamp(),
+      });
+
+      tx.update(accRef, {
+        adBalanceUsd: newAdBalanceUsd,
+        updatedAt: serverTimestamp(),
+      });
+
+      tx.set(txRef, {
+        id: txId,
+        ownerId: profile.uid,
+        ownerEmail: profile.email,
+        type: 'purchase',
+        amountInr: -actualDebitInr,
+        amountUsd: -amountUsd,
+        feeAmount: 0,
+        method: 'Wallet Balance',
+        description: clip(
+          `Ad Account Fund · ${account.accountName} (+$${amountUsd.toFixed(2)} USDT)`,
+          200
+        ),
+        status: 'completed',
+        referenceId,
+        createdAt: serverTimestamp(),
+      });
+
+      tx.set(logRef, {
+        id: logId,
+        actorId: profile.uid,
+        actorEmail: profile.email,
+        actorName: profile.displayName,
+        action: 'Funded agency ad account',
+        category: 'wallet',
+        target: clip(account.accountName, 120),
+        details: clip(
+          `Added $${amountUsd.toFixed(2)} USDT from wallet · New ad balance: $${newAdBalanceUsd.toFixed(2)}`,
+          240
+        ),
+        createdAt: serverTimestamp(),
+      });
+
+      return { newAdBalanceUsd, newWalletUsd, newWalletInr, referenceId };
+    });
+  } catch (error) {
+    if (error instanceof Error && !('code' in error)) {
+      throw error;
+    }
+    handleFirestoreError(error, OperationType.WRITE, `adAccounts/${account.id}`);
   }
 }
 

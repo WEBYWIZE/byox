@@ -53,6 +53,7 @@
         "deliveryFbPassword": { "type": "string", "maxLength": 120, "description": "Admin-supplied FB profile password delivered to buyer" },
         "deliveryEmail": { "type": "string", "maxLength": 160, "description": "Admin-supplied original email ID delivered to buyer" },
         "deliveryEmailPassword": { "type": "string", "maxLength": 120, "description": "Admin-supplied email password delivered to buyer" },
+        "adBalanceUsd": { "type": "number", "description": "Remaining ad spend balance funded from the owner's USDT wallet (USD, min $100 top-up)" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
