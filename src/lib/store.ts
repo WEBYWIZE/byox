@@ -1229,8 +1229,12 @@ export async function adminDeleteUser(
   if (targetUser.uid === admin.uid) {
     throw new Error('You cannot delete your own account.');
   }
-  if (targetUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
-    throw new Error('The root owner account cannot be deleted.');
+  const isTargetRootOwner =
+    targetUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+  const isCurrentRootOwner =
+    admin.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+  if (isTargetRootOwner && !isCurrentRootOwner) {
+    throw new Error('Only the root owner account can remove duplicate owner profiles.');
   }
 
   try {
