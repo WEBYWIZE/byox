@@ -183,12 +183,9 @@ async function generateAgentDraft(body: AdminAiDraftBody): Promise<string> {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       const interaction = await ai.interactions.create({
-        model: 'gemini-3.5-flash-lite',
+        model: 'gemini-helium',
         input: promptParts.join('\n\n'),
         system_instruction: BYOX_DRAFT_SYSTEM_INSTRUCTION,
-        generation_config: {
-          thinking_level: 'minimal',
-        },
         store: false,
       });
 
@@ -200,9 +197,12 @@ async function generateAgentDraft(body: AdminAiDraftBody): Promise<string> {
       return cleaned;
     } catch (err) {
       lastErr = err;
-      if (attempt === 0) {
+      const errText = err instanceof Error ? err.message : String(err);
+      if (attempt === 0 && !errText.includes('400') && !errText.includes('403') && !errText.includes('401')) {
         await new Promise((resolve) => setTimeout(resolve, 350));
+        continue;
       }
+      break;
     }
   }
 
@@ -243,9 +243,40 @@ async function startServer() {
       const draft = await generateAgentDraft(body);
       res.json({ draft });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Unable to generate reply draft right now.';
-      console.error('Admin AI draft error:', msg);
-      res.status(502).json({ error: msg });
+      const sdkErr = err as { message?: string; body?: unknown; statusCode?: number; status?: number } | null;
+      const bodyStr =
+        typeof sdkErr?.body === 'string'
+          ? sdkErr.body
+          : sdkErr?.body
+            ? JSON.stringify(sdkErr.body)
+            : '';
+      const rawMsg = sdkErr?.message || 'Unable to generate reply draft right now.';
+      const combined = `${rawMsg} ${bodyStr}`;
+      console.error('Admin AI draft error:', bodyStr || rawMsg);
+
+      if (
+        combined.includes('API_KEY_INVALID') ||
+        combined.includes('API key not valid') ||
+        combined.includes('PERMISSION_DENIED') ||
+        sdkErr?.statusCode === 403 ||
+        sdkErr?.status === 403
+      ) {
+        res.status(502).json({
+          error: 'Invalid or restricted GEMINI_API_KEY. Please update or select a valid key in Settings > Secrets.',
+        });
+        return;
+      }
+      if (
+        combined.includes('RESOURCE_EXHAUSTED') ||
+        sdkErr?.statusCode === 429 ||
+        sdkErr?.status === 429
+      ) {
+        res.status(429).json({
+          error: 'AI draft quota reached. Please wait a moment or check your billing key in Settings > Secrets.',
+        });
+        return;
+      }
+      res.status(502).json({ error: rawMsg });
     }
   });
 

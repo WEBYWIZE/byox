@@ -4,6 +4,7 @@ import {
   CheckCheck,
   CheckCircle2,
   ChevronDown,
+  FileText,
   Loader2,
   MessageSquare,
   Plus,
@@ -66,6 +67,69 @@ const ADMIN_QUICK_REPLIES = [
   'Please share your Business Manager (BM) ID to proceed.',
   'Your order is active. Please check your dashboard.',
   'Replacement request received — issuing a fresh account soon.',
+];
+
+type TemplateCategory = 'all' | 'deposits' | 'orders' | 'replacements' | 'pricing';
+type TemplateLang = 'en' | 'hi';
+
+interface AdminReplyTemplate {
+  id: string;
+  category: Exclude<TemplateCategory, 'all'>;
+  title: string;
+  en: string;
+  hi: string;
+}
+
+const ADMIN_REPLY_TEMPLATES: AdminReplyTemplate[] = [
+  {
+    id: 'deposit-checking',
+    category: 'deposits',
+    title: 'Checking USDT deposit',
+    en: 'Hi {name}, we have received your USDT deposit request and are verifying the TxID now. Your wallet (currently ${wallet}) will be updated shortly.',
+    hi: 'Hi {name}, aapka USDT deposit request mil gaya hai. Hum TxID verify kar rahe hain — thodi der mein aapka wallet (abhi ${wallet}) update ho jayega.',
+  },
+  {
+    id: 'deposit-approved',
+    category: 'deposits',
+    title: 'Deposit approved',
+    en: 'Hi {name}, your USDT deposit is verified and credited to your wallet. Current balance: ${wallet}. You can place your order directly from the dashboard.',
+    hi: 'Hi {name}, aapka USDT deposit verify ho gaya hai aur wallet mein credit ho gaya hai. Current balance: ${wallet}. Ab aap dashboard se order place kar sakte hain.',
+  },
+  {
+    id: 'share-bm',
+    category: 'orders',
+    title: 'Request BM ID',
+    en: 'Hi {name}, please share your Business Manager (BM) ID so our team can send the ad account invite right away.',
+    hi: 'Hi {name}, please apna Business Manager (BM) ID share karein taaki hum turant ad account invite send kar sakein.',
+  },
+  {
+    id: 'order-active',
+    category: 'orders',
+    title: 'Order delivered / active',
+    en: 'Hi {name}, your order is now active and updated on your BYOX dashboard. Please check your Business Manager or account history for full details.',
+    hi: 'Hi {name}, aapka order active ho gaya hai aur BYOX dashboard par update kar diya hai. Please apna Business Manager ya History tab check karein.',
+  },
+  {
+    id: 'fb-page-invite',
+    category: 'orders',
+    title: 'FB Page sent to BM',
+    en: 'Hi {name}, your FB Page has been assigned. Please check your Business Manager notifications to accept access.',
+    hi: 'Hi {name}, aapka FB Page assign kar diya gaya hai. Please apna Business Manager check karke access accept kar lein.',
+  },
+  {
+    id: 'replacement-received',
+    category: 'replacements',
+    title: 'Replacement in progress',
+    en: 'Hi {name}, we received your replacement request. Our team is issuing a fresh account from your replacement pool and will update your dashboard shortly.',
+    hi: 'Hi {name}, aapka replacement request mil gaya hai. Hum aapke replacement pool se fresh account issue kar rahe hain — jaldi dashboard update hoga.',
+  },
+  {
+    id: 'pricing-overview',
+    category: 'pricing',
+    title: 'Full pricing list',
+    en: 'Hi {name}, Meta Agency Ad Account is $20 (1 active + 3 replacements). FB Account with Mail: $10 · FB Page: $10 · Standard BM: $10 · 250 Limit BM: $20 · 2K Verified BM: $50. USDT TRC20/BEP20 only (min $100, 5% fee).',
+    hi: 'Hi {name}, Meta Agency Ad Account $20 (1 active + 3 replacements). FB Account with Mail: $10 · FB Page: $10 · Standard BM: $10 · 250 Limit BM: $20 · 2K Verified BM: $50. Payment sirf USDT TRC20/BEP20 (min $100, 5% fee).',
+  },
 ];
 
 function getInitials(name: string, email: string): string {
@@ -162,6 +226,9 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
   const [aiDrafting, setAiDrafting] = useState(false);
   const [aiDraftingStyle, setAiDraftingStyle] = useState<AiDraftStyle | null>(null);
   const [isTypingDraft, setIsTypingDraft] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [templateLang, setTemplateLang] = useState<TemplateLang>('hi');
+  const [templateCategory, setTemplateCategory] = useState<TemplateCategory>('all');
 
   const endRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -1057,9 +1124,122 @@ export const SupportInbox: React.FC<SupportInboxProps> = ({
                 <div ref={endRef} />
               </div>
 
+              {/* Admin Templates Drawer (Zero API Key Needed) */}
+              {isAdmin && showTemplates && (
+                <div className="px-3 sm:px-4 py-3 bg-slate-50/95 dark:bg-[#080C15] border-t border-slate-200/80 dark:border-slate-800 space-y-2.5 max-h-[240px] overflow-y-auto shrink-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1">
+                      {(
+                        [
+                          { id: 'all', label: 'All' },
+                          { id: 'deposits', label: 'Deposits' },
+                          { id: 'orders', label: 'Orders' },
+                          { id: 'replacements', label: 'Replacements' },
+                          { id: 'pricing', label: 'Pricing' },
+                        ] as const
+                      ).map((cat) => (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => setTemplateCategory(cat.id)}
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                            templateCategory === cat.id
+                              ? 'bg-[#070B14] dark:bg-[#0052FF] text-white'
+                              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:border-[#0052FF]'
+                          }`}
+                        >
+                          {cat.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <div className="inline-flex p-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-[10.5px] font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => setTemplateLang('hi')}
+                          className={`px-2 py-0.5 rounded cursor-pointer ${
+                            templateLang === 'hi'
+                              ? 'bg-white dark:bg-slate-700 text-[#070B14] dark:text-white shadow-xs'
+                              : 'text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          Hinglish
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTemplateLang('en')}
+                          className={`px-2 py-0.5 rounded cursor-pointer ${
+                            templateLang === 'en'
+                              ? 'bg-white dark:bg-slate-700 text-[#070B14] dark:text-white shadow-xs'
+                              : 'text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          English
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowTemplates(false)}
+                        aria-label="Close templates"
+                        className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {ADMIN_REPLY_TEMPLATES.filter(
+                      (tpl) => templateCategory === 'all' || tpl.category === templateCategory
+                    ).map((tpl) => {
+                      const clientFirst = getFirstName(activeChatMeta?.clientName || 'there');
+                      const walletVal = Number(matchedUserProfile?.walletUsd || 0).toFixed(2);
+                      const filled = (templateLang === 'hi' ? tpl.hi : tpl.en)
+                        .replace(/\{name\}/g, clientFirst)
+                        .replace(/\{wallet\}/g, walletVal);
+                      return (
+                        <button
+                          key={tpl.id}
+                          type="button"
+                          onClick={() => {
+                            stopTypewriter();
+                            lastGeneratedDraftRef.current = '';
+                            setDraft(filled);
+                            setShowTemplates(false);
+                            inputRef.current?.focus();
+                          }}
+                          className="text-left p-2.5 rounded-xl bg-white dark:bg-[#0D1320] border border-slate-200/80 dark:border-slate-800 hover:border-[#0052FF] dark:hover:border-blue-500 transition-colors cursor-pointer group"
+                        >
+                          <div className="text-[11.5px] font-semibold text-[#070B14] dark:text-slate-100 group-hover:text-[#0052FF] dark:group-hover:text-blue-400">
+                            {tpl.title}
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5 leading-snug">
+                            {filled}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Admin AI Msg Maker & Quick Replies Strip */}
               {isAdmin && (
                 <div className="px-3 sm:px-4 pt-2 pb-1.5 bg-white dark:bg-[#0B101B] border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-1.5 overflow-x-auto shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowTemplates((v) => !v)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                      showTemplates
+                        ? 'bg-[#070B14] dark:bg-white text-white dark:text-[#070B14]'
+                        : 'bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60'
+                    }`}
+                    title="Instant reply templates in Hinglish & English (no API key required)"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>Templates</span>
+                  </button>
+
                   <button
                     type="button"
                     disabled={aiDrafting}
