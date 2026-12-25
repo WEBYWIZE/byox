@@ -223,27 +223,6 @@ export const AdminCommandCenter: React.FC<AdminCommandCenterProps> = ({
     });
   }, [adAccounts, orderFilter, orderSearch]);
 
-  const emailCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    users.forEach((u) => {
-      const key = u.email.trim().toLowerCase();
-      if (!key) return;
-      counts.set(key, (counts.get(key) || 0) + 1);
-    });
-    return counts;
-  }, [users]);
-
-  const duplicateEmailCount = useMemo(() => {
-    let extra = 0;
-    emailCounts.forEach((count) => {
-      if (count > 1) extra += count - 1;
-    });
-    return extra;
-  }, [emailCounts]);
-
-  const isCurrentRootOwner =
-    profile.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-
   const visibleClients = useMemo(() => {
     const q = clientSearch.trim().toLowerCase();
     return users.filter((u) => {
@@ -252,7 +231,6 @@ export const AdminCommandCenter: React.FC<AdminCommandCenterProps> = ({
       return (
         u.displayName.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
-        u.uid.toLowerCase().includes(q) ||
         u.role.toLowerCase().includes(q)
       );
     });
@@ -955,18 +933,7 @@ export const AdminCommandCenter: React.FC<AdminCommandCenterProps> = ({
             </div>
           </div>
 
-          {duplicateEmailCount > 0 && (
-            <div className="px-5 py-3 bg-amber-50/90 dark:bg-amber-950/35 border-b border-amber-200/80 dark:border-amber-900/60 text-xs text-amber-800 dark:text-amber-200 flex flex-wrap items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-              <span>
-                <strong>{duplicateEmailCount} duplicate profile{duplicateEmailCount > 1 ? 's' : ''}</strong>{' '}
-                found sharing the same email (created under older login UIDs). Your active login is marked{' '}
-                <strong>You</strong> — keep the profile with your real wallet/orders and use the trash icon to remove unused duplicates.
-              </span>
-            </div>
-          )}
-
-          <div className="overflow-x-auto pb-16">
+          <div className="overflow-x-auto">
             <table className="w-full text-left text-sm min-w-[780px]">
               <thead className="bg-slate-50 dark:bg-slate-800/50 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-100 dark:border-slate-800">
                 <tr>
@@ -983,8 +950,6 @@ export const AdminCommandCenter: React.FC<AdminCommandCenterProps> = ({
                   const isSelf = u.uid === profile.uid;
                   const isOwner =
                     u.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-                  const isDuplicate =
-                    (emailCounts.get(u.email.trim().toLowerCase()) || 0) > 1;
                   const rowBusy = busyId === u.uid;
 
                   return (
@@ -1008,32 +973,20 @@ export const AdminCommandCenter: React.FC<AdminCommandCenterProps> = ({
                             {u.displayName.charAt(0).toUpperCase()}
                           </div>
                           <div>
-                            <div className="font-semibold text-sm group-hover:text-[#0052FF] dark:group-hover:text-blue-400 transition-colors flex flex-wrap items-center gap-1.5">
+                            <div className="font-semibold text-sm group-hover:text-[#0052FF] dark:group-hover:text-blue-400 transition-colors flex items-center gap-1.5">
                               <span>{u.displayName}</span>
-                              {isSelf && (
-                                <span className="px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950/70 text-[#0052FF] dark:text-blue-300 text-[9.5px] font-bold uppercase tracking-wide">
-                                  You
-                                </span>
-                              )}
                               {isOwner && (
                                 <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 text-[9.5px] font-bold uppercase tracking-wide">
                                   Owner
                                 </span>
                               )}
-                              {isDuplicate && !isSelf && (
-                                <span className="px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300 text-[9.5px] font-bold uppercase tracking-wide">
-                                  Duplicate
+                              {isSelf && !isOwner && (
+                                <span className="px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950/70 text-[#0052FF] dark:text-blue-300 text-[9.5px] font-bold uppercase tracking-wide">
+                                  You
                                 </span>
                               )}
                             </div>
-                            <div className="text-xs text-slate-500">
-                              {u.email}
-                              {isDuplicate && (
-                                <span className="ml-1.5 font-mono text-[10.5px] text-slate-400 dark:text-slate-400">
-                                  · UID {u.uid.slice(0, 8)}…
-                                </span>
-                              )}
-                            </div>
+                            <div className="text-xs text-slate-500">{u.email}</div>
                           </div>
                         </button>
                       </td>
@@ -1148,18 +1101,6 @@ export const AdminCommandCenter: React.FC<AdminCommandCenterProps> = ({
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </>
-                          )}
-                          {isOwner && !isSelf && isCurrentRootOwner && (
-                            <button
-                              type="button"
-                              disabled={rowBusy}
-                              onClick={() => setDeleteTarget(u)}
-                              title="Delete duplicate owner profile"
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              Remove
-                            </button>
                           )}
                         </div>
                       </td>

@@ -4927,42 +4927,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
                           )}
                         </>
                       )}
-                    {selectedUserDrawer.uid !== profile.uid &&
-                      selectedUserDrawer.email.toLowerCase() === ADMIN_EMAIL.toLowerCase() &&
-                      profile.email.toLowerCase() === ADMIN_EMAIL.toLowerCase() &&
-                      (confirmDrawerDelete ? (
-                        <div className="rounded-xl border border-red-300 dark:border-red-900 bg-red-50/80 dark:bg-red-950/40 p-3 space-y-2.5">
-                          <p className="text-[11px] text-red-700 dark:text-red-300 leading-relaxed">
-                            Remove duplicate owner profile <strong>{selectedUserDrawer.displayName}</strong> (UID {selectedUserDrawer.uid.slice(0, 8)}…)? Your active login will stay intact.
-                          </p>
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDrawerDelete(false)}
-                              className="flex-1 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold cursor-pointer"
-                            >
-                              Cancel
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busyId === selectedUserDrawer.uid}
-                              onClick={() => handleAdminUserDelete(selectedUserDrawer)}
-                              className="flex-1 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
-                            >
-                              Confirm Delete
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDrawerDelete(true)}
-                          className="w-full py-2.5 rounded-xl border border-red-200 dark:border-red-900 text-red-600 dark:text-red-300 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          Delete Duplicate Profile
-                        </button>
-                      ))}
                   </div>
                 )}
               </div>
