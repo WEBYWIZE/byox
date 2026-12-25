@@ -452,6 +452,39 @@ export const Dashboard: React.FC<DashboardProps> = ({
     return grouped;
   }, [adAccounts]);
 
+  const isPendingOrder = (a: AgencyAdAccount) =>
+    a.status === 'pending' || a.status === 'replacement_requested';
+
+  const pendingCountBySection = useMemo<Record<ServiceSectionKey, number>>(
+    () => ({
+      accounts: ordersBySection.accounts.filter(isPendingOrder).length,
+      fb_accounts: ordersBySection.fb_accounts.filter(isPendingOrder).length,
+      fb_pages: ordersBySection.fb_pages.filter(isPendingOrder).length,
+      bms: ordersBySection.bms.filter(isPendingOrder).length,
+    }),
+    [ordersBySection]
+  );
+
+  const pendingAgencyAccounts = useMemo(
+    () =>
+      ordersBySection.accounts
+        .filter(isPendingOrder)
+        .sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0)),
+    [ordersBySection.accounts]
+  );
+
+  const completedAgencyAccounts = useMemo(
+    () =>
+      ordersBySection.accounts
+        .filter((a) => !isPendingOrder(a))
+        .sort(
+          (a, b) =>
+            (b.updatedAt?.getTime() ?? b.createdAt?.getTime() ?? 0) -
+            (a.updatedAt?.getTime() ?? a.createdAt?.getTime() ?? 0)
+        ),
+    [ordersBySection.accounts]
+  );
+
   const agencyOnlyPackages = useMemo(
     () => CATALOG_PACKAGES.filter((p) => p.id === 'meta-blackhat-agency'),
     []
@@ -502,7 +535,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const filteredAccounts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return ordersBySection.accounts.filter((a) => {
+    const source = isAdmin ? pendingAgencyAccounts : ordersBySection.accounts;
+    return source.filter((a) => {
       if (!q) return true;
       return (
         a.accountName.toLowerCase().includes(q) ||
@@ -512,7 +546,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         a.externalAccountId.toLowerCase().includes(q)
       );
     });
-  }, [ordersBySection.accounts, searchQuery]);
+  }, [isAdmin, pendingAgencyAccounts, ordersBySection.accounts, searchQuery]);
 
   const filteredUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -978,10 +1012,30 @@ export const Dashboard: React.FC<DashboardProps> = ({
           },
         ]
       : []),
-    { id: 'accounts', label: 'Agency ad accounts', icon: ShoppingBag, count: ordersBySection.accounts.length },
-    { id: 'fb_accounts', label: 'FB accounts', icon: UserCheck, count: ordersBySection.fb_accounts.length },
-    { id: 'fb_pages', label: 'FB pages', icon: Flag, count: ordersBySection.fb_pages.length },
-    { id: 'bms', label: 'Business Managers', icon: Building2, count: ordersBySection.bms.length },
+    {
+      id: 'accounts',
+      label: 'Agency ad accounts',
+      icon: ShoppingBag,
+      count: pendingCountBySection.accounts > 0 ? pendingCountBySection.accounts : undefined,
+    },
+    {
+      id: 'fb_accounts',
+      label: 'FB accounts',
+      icon: UserCheck,
+      count: pendingCountBySection.fb_accounts > 0 ? pendingCountBySection.fb_accounts : undefined,
+    },
+    {
+      id: 'fb_pages',
+      label: 'FB pages',
+      icon: Flag,
+      count: pendingCountBySection.fb_pages > 0 ? pendingCountBySection.fb_pages : undefined,
+    },
+    {
+      id: 'bms',
+      label: 'Business Managers',
+      icon: Building2,
+      count: pendingCountBySection.bms > 0 ? pendingCountBySection.bms : undefined,
+    },
     { id: 'wallet', label: 'Wallet & ledger', icon: Wallet },
     { id: 'users', label: 'User management', icon: Users, count: isAdmin ? users.length : undefined },
     { id: 'activity', label: 'Activity tracker', icon: Activity, count: activityLogs.length },
@@ -1487,8 +1541,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       <div className="flex items-center gap-5 sm:gap-6 overflow-x-auto no-scrollbar -mx-1 px-1">
                         {(
                           [
-                            { id: 'accounts', label: 'Accounts', count: ordersBySection.accounts.length },
-                            { id: 'history', label: 'History', count: agencyHistory.length },
+                            {
+                              id: 'accounts',
+                              label: 'Accounts',
+                              count: isAdmin
+                                ? pendingAgencyAccounts.length
+                                : ordersBySection.accounts.length,
+                            },
+                            {
+                              id: 'history',
+                              label: 'History',
+                              count: isAdmin
+                                ? completedAgencyAccounts.length + agencyHistory.length
+                                : agencyHistory.length,
+                            },
                             { id: 'replacements', label: 'Replacements', count: replacementQueue.length },
                           ] as const
                         ).map((tab) => (
@@ -1515,7 +1581,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         ))}
                       </div>
 
-                      {accountTab === 'accounts' && ordersBySection.accounts.length > 0 && (
+                      {accountTab === 'accounts' &&
+                        (isAdmin ? pendingAgencyAccounts.length : ordersBySection.accounts.length) >
+                          0 && (
                         <div className="flex items-center gap-2 pb-2 sm:pb-2.5 w-full sm:w-auto">
                           <div className="relative flex-1 sm:flex-none">
                             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1577,31 +1645,64 @@ export const Dashboard: React.FC<DashboardProps> = ({
                               </div>
                             </div>
                             <div className="md:col-span-7 text-center md:text-left">
-                              <div className="text-xs font-semibold text-[#0052FF] dark:text-blue-400 mb-2">
-                                Ready to launch
-                              </div>
-                              <h3 className="font-display font-extrabold text-2xl sm:text-3xl text-[#070B14] dark:text-white tracking-tight text-balance">
-                                Issue your first agency ad account
-                              </h3>
-                              <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-[460px] mx-auto md:mx-0 leading-relaxed">
-                                Start with a $20 Meta Black Hat Agency line (1 active + 3 replacements = 4 accounts total). FB accounts, pages, and Business Managers are tracked in their own dedicated tabs.
-                              </p>
-                              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center md:justify-start gap-3 mt-6">
-                                <button
-                                  onClick={() => onOpenBuy(agencyOnlyPackages[0] || null)}
-                                  className="byox-btn-shine inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#0052FF] text-white text-sm font-semibold hover:bg-[#003ECC] transition-colors cursor-pointer shadow-[0_14px_28px_-12px_rgba(0,82,255,0.55)]"
-                                >
-                                  <Plus className="w-4 h-4" />
-                                  Buy your first account
-                                </button>
-                                <button
-                                  onClick={() => onOpenTopUp(250)}
-                                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[#070B14] dark:text-white text-sm font-semibold transition-colors cursor-pointer"
-                                >
-                                  <Wallet className="w-4 h-4 text-[#26A17B]" />
-                                  Deposit USDT
-                                </button>
-                              </div>
+                              {isAdmin && completedAgencyAccounts.length > 0 && !searchQuery.trim() ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => setAccountTab('history')}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-200/80 dark:ring-emerald-500/25 text-[11.5px] font-semibold mb-3 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 transition-colors cursor-pointer"
+                                  >
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                    {completedAgencyAccounts.length} approved account
+                                    {completedAgencyAccounts.length > 1 ? 's' : ''} in History
+                                    <ChevronRight className="w-3.5 h-3.5" />
+                                  </button>
+                                  <h3 className="font-display font-extrabold text-2xl sm:text-3xl text-[#070B14] dark:text-white tracking-tight text-balance">
+                                    All caught up — no pending approvals
+                                  </h3>
+                                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-[460px] mx-auto md:mx-0 leading-relaxed">
+                                    Every approved agency ad account has moved to the History tab along with its Account ID, BM IDs, balance, and payment receipts.
+                                  </p>
+                                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center md:justify-start gap-3 mt-6">
+                                    <button
+                                      type="button"
+                                      onClick={() => setAccountTab('history')}
+                                      className="byox-btn-shine inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#0052FF] text-white text-sm font-semibold hover:bg-[#003ECC] transition-colors cursor-pointer shadow-[0_14px_28px_-12px_rgba(0,82,255,0.55)]"
+                                    >
+                                      <CheckCircle2 className="w-4 h-4" />
+                                      View History ({completedAgencyAccounts.length})
+                                    </button>
+                                  </div>
+                                </>
+                              ) : (
+                                <>
+                                  <div className="text-xs font-semibold text-[#0052FF] dark:text-blue-400 mb-2">
+                                    Ready to launch
+                                  </div>
+                                  <h3 className="font-display font-extrabold text-2xl sm:text-3xl text-[#070B14] dark:text-white tracking-tight text-balance">
+                                    Issue your first agency ad account
+                                  </h3>
+                                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-[460px] mx-auto md:mx-0 leading-relaxed">
+                                    Start with a $20 Meta Black Hat Agency line (1 active + 3 replacements = 4 accounts total). FB accounts, pages, and Business Managers are tracked in their own dedicated tabs.
+                                  </p>
+                                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center md:justify-start gap-3 mt-6">
+                                    <button
+                                      onClick={() => onOpenBuy(agencyOnlyPackages[0] || null)}
+                                      className="byox-btn-shine inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#0052FF] text-white text-sm font-semibold hover:bg-[#003ECC] transition-colors cursor-pointer shadow-[0_14px_28px_-12px_rgba(0,82,255,0.55)]"
+                                    >
+                                      <Plus className="w-4 h-4" />
+                                      Buy your first account
+                                    </button>
+                                    <button
+                                      onClick={() => onOpenTopUp(250)}
+                                      className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[#070B14] dark:text-white text-sm font-semibold transition-colors cursor-pointer"
+                                    >
+                                      <Wallet className="w-4 h-4 text-[#26A17B]" />
+                                      Deposit USDT
+                                    </button>
+                                  </div>
+                                </>
+                              )}
                             </div>
                           </div>
                         </motion.div>
@@ -1855,73 +1956,222 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       ))}
 
                     {accountTab === 'history' && (
-                      <div className="bg-white dark:bg-[#0B101B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden">
-                        {agencyHistory.length === 0 ? (
-                          <div className="p-12 text-center text-sm text-slate-500">
-                            No agency account transactions recorded yet.
-                          </div>
-                        ) : (
-                          <div className="overflow-x-auto">
-                            <table className="w-full text-left text-sm">
-                              <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500">
-                                <tr>
-                                  <th className="py-3 px-4 font-semibold">Reference</th>
-                                  <th className="py-3 px-4 font-semibold">Description</th>
-                                  <th className="py-3 px-4 font-semibold">Method</th>
-                                  <th className="py-3 px-4 font-semibold">Status</th>
-                                  <th className="py-3 px-4 font-semibold">TxID</th>
-                                  <th className="py-3 px-4 font-semibold text-right">Amount</th>
-                                  <th className="py-3 px-4 font-semibold text-right">Time</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                {agencyHistory.map((tx) => {
-                                  const explorer = getExplorerUrl(tx);
-                                  return (
-                                    <tr key={tx.id}>
-                                      <td className="py-3 px-4 font-mono text-xs text-slate-500">
-                                        {tx.referenceId}
-                                      </td>
-                                      <td className="py-3 px-4">{tx.description}</td>
-                                      <td className="py-3 px-4 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                                        {tx.method}
-                                      </td>
-                                      <td className="py-3 px-4">{txStatusBadge(tx.status)}</td>
-                                      <td className="py-3 px-4">
-                                        {explorer && tx.txHash ? (
-                                          <a
-                                            href={explorer}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1 font-mono text-[11px] text-[#0052FF] dark:text-blue-400 hover:underline"
-                                          >
-                                            {tx.txHash.slice(0, 10)}…
-                                            <ExternalLink className="w-3 h-3" />
-                                          </a>
-                                        ) : (
-                                          <span className="text-xs text-slate-400">—</span>
-                                        )}
-                                      </td>
-                                      <td
-                                        className={`py-3 px-4 text-right font-mono font-bold tabular-nums ${
-                                          tx.amountUsd >= 0
-                                            ? 'text-emerald-600 dark:text-emerald-400'
-                                            : ''
-                                        }`}
-                                      >
-                                        {tx.amountUsd >= 0 ? '+' : ''}
-                                        {formatUsd(tx.amountUsd)}
-                                      </td>
-                                      <td className="py-3 px-4 text-right text-xs text-slate-400">
-                                        {formatRelativeTime(tx.createdAt)}
-                                      </td>
+                      <div className="space-y-5">
+                        {isAdmin && (
+                          <div className="bg-white dark:bg-[#0B101B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden">
+                            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                              <div>
+                                <h3 className="font-display font-bold text-sm text-[#070B14] dark:text-white">
+                                  Approved &amp; Completed Agency Accounts
+                                </h3>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                  All agency ad accounts approved, replaced, or closed by Admin.
+                                </p>
+                              </div>
+                              <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 tabular-nums">
+                                {completedAgencyAccounts.length}
+                              </span>
+                            </div>
+                            {completedAgencyAccounts.length === 0 ? (
+                              <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                                No approved agency ad accounts in history yet.
+                              </div>
+                            ) : (
+                              <div className="overflow-x-auto">
+                                <table className="w-full text-left text-sm">
+                                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500 dark:text-slate-400">
+                                    <tr>
+                                      <th className="py-3 px-4 font-semibold">Account</th>
+                                      <th className="py-3 px-4 font-semibold">Client</th>
+                                      <th className="py-3 px-4 font-semibold">Status</th>
+                                      <th className="py-3 px-4 font-semibold">External ID</th>
+                                      <th className="py-3 px-4 font-semibold">BM IDs</th>
+                                      <th className="py-3 px-4 font-semibold text-right">Ad Balance</th>
+                                      <th className="py-3 px-4 font-semibold text-right">Paid</th>
+                                      <th className="py-3 px-4 font-semibold text-right">Updated</th>
+                                      <th className="py-3 px-4 font-semibold text-right">Action</th>
                                     </tr>
-                                  );
-                                })}
-                              </tbody>
-                            </table>
+                                  </thead>
+                                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                    {completedAgencyAccounts.map((acc) => {
+                                      const st = STATUS_STYLE[acc.status];
+                                      return (
+                                        <tr
+                                          key={acc.id}
+                                          className="hover:bg-slate-50/70 dark:hover:bg-slate-800/35 transition-colors"
+                                        >
+                                          <td className="py-3 px-4">
+                                            <div className="flex items-center gap-2.5 min-w-[160px]">
+                                              <div className="w-8 h-8 rounded-lg bg-[#F4F7FC] dark:bg-slate-800 flex items-center justify-center shrink-0">
+                                                <PlatformIcon platform={acc.platform} className="w-4 h-4" />
+                                              </div>
+                                              <div className="min-w-0">
+                                                <div className="font-semibold text-[#070B14] dark:text-white truncate">
+                                                  {acc.accountName}
+                                                </div>
+                                                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                                  {acc.replacementsRemaining} repl. left
+                                                </div>
+                                              </div>
+                                            </div>
+                                          </td>
+                                          <td className="py-3 px-4">
+                                            <div className="font-medium text-[#070B14] dark:text-slate-200 whitespace-nowrap">
+                                              {acc.clientName}
+                                            </div>
+                                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                                              {acc.ownerEmail}
+                                            </div>
+                                          </td>
+                                          <td className="py-3 px-4">
+                                            <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold whitespace-nowrap ${st.cls}`}>
+                                              {st.label}
+                                            </span>
+                                          </td>
+                                          <td className="py-3 px-4 font-mono text-xs">
+                                            {acc.externalAccountId ? (
+                                              <button
+                                                onClick={() => handleCopy(acc.externalAccountId)}
+                                                className="inline-flex items-center gap-1 text-[#070B14] dark:text-slate-200 hover:text-[#0052FF] dark:hover:text-blue-400 cursor-pointer"
+                                              >
+                                                <span>{acc.externalAccountId}</span>
+                                                {copiedId === acc.externalAccountId ? (
+                                                  <Check className="w-3 h-3 text-emerald-600" />
+                                                ) : (
+                                                  <Copy className="w-3 h-3 text-slate-400" />
+                                                )}
+                                              </button>
+                                            ) : (
+                                              <span className="text-slate-400">—</span>
+                                            )}
+                                          </td>
+                                          <td className="py-3 px-4">
+                                            <button
+                                              onClick={() => setBmDetailAccount(acc)}
+                                              className="font-mono text-xs text-[#0052FF] dark:text-blue-400 hover:underline cursor-pointer whitespace-nowrap"
+                                            >
+                                              {acc.bmIds.length} BM{acc.bmIds.length === 1 ? '' : 's'}
+                                            </button>
+                                          </td>
+                                          <td className="py-3 px-4 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums whitespace-nowrap">
+                                            {formatUsd(Number(acc.adBalanceUsd ?? 0))}
+                                          </td>
+                                          <td className="py-3 px-4 text-right font-mono font-semibold text-[#070B14] dark:text-slate-200 tabular-nums whitespace-nowrap">
+                                            {formatUsd(acc.priceInr / INR_PER_USD)}
+                                          </td>
+                                          <td className="py-3 px-4 text-right text-xs text-slate-400 whitespace-nowrap">
+                                            {formatRelativeTime(acc.updatedAt ?? acc.createdAt)}
+                                          </td>
+                                          <td className="py-3 px-4 text-right">
+                                            <div className="inline-flex items-center gap-1.5">
+                                              {acc.status === 'active' && acc.ownerId === profile.uid && (
+                                                <button
+                                                  onClick={() => setFundModalAccount(acc)}
+                                                  className="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-[#26A17B] to-[#0052FF] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                                                >
+                                                  <Plus className="w-3 h-3" />
+                                                  Add Fund
+                                                </button>
+                                              )}
+                                              {acc.status === 'active' && acc.replacementsRemaining > 0 && (
+                                                <button
+                                                  disabled={busyId === acc.id}
+                                                  onClick={() => handleRequestReplacement(acc)}
+                                                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[#070B14] dark:text-slate-200 text-xs font-semibold hover:border-[#0052FF] cursor-pointer whitespace-nowrap"
+                                                >
+                                                  Replace
+                                                </button>
+                                              )}
+                                            </div>
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              </div>
+                            )}
                           </div>
                         )}
+
+                        <div className="bg-white dark:bg-[#0B101B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden">
+                          {isAdmin && (
+                            <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                              <h3 className="font-display font-bold text-sm text-[#070B14] dark:text-white">
+                                Payment Receipts &amp; Ledger
+                              </h3>
+                              <span className="font-mono text-xs text-slate-400 tabular-nums">
+                                {agencyHistory.length}
+                              </span>
+                            </div>
+                          )}
+                          {agencyHistory.length === 0 ? (
+                            <div className="p-12 text-center text-sm text-slate-500">
+                              No agency account transactions recorded yet.
+                            </div>
+                          ) : (
+                            <div className="overflow-x-auto">
+                              <table className="w-full text-left text-sm">
+                                <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500">
+                                  <tr>
+                                    <th className="py-3 px-4 font-semibold">Reference</th>
+                                    <th className="py-3 px-4 font-semibold">Description</th>
+                                    <th className="py-3 px-4 font-semibold">Method</th>
+                                    <th className="py-3 px-4 font-semibold">Status</th>
+                                    <th className="py-3 px-4 font-semibold">TxID</th>
+                                    <th className="py-3 px-4 font-semibold text-right">Amount</th>
+                                    <th className="py-3 px-4 font-semibold text-right">Time</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                  {agencyHistory.map((tx) => {
+                                    const explorer = getExplorerUrl(tx);
+                                    return (
+                                      <tr key={tx.id}>
+                                        <td className="py-3 px-4 font-mono text-xs text-slate-500">
+                                          {tx.referenceId}
+                                        </td>
+                                        <td className="py-3 px-4">{tx.description}</td>
+                                        <td className="py-3 px-4 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                          {tx.method}
+                                        </td>
+                                        <td className="py-3 px-4">{txStatusBadge(tx.status)}</td>
+                                        <td className="py-3 px-4">
+                                          {explorer && tx.txHash ? (
+                                            <a
+                                              href={explorer}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="inline-flex items-center gap-1 font-mono text-[11px] text-[#0052FF] dark:text-blue-400 hover:underline"
+                                            >
+                                              {tx.txHash.slice(0, 10)}…
+                                              <ExternalLink className="w-3 h-3" />
+                                            </a>
+                                          ) : (
+                                            <span className="text-xs text-slate-400">—</span>
+                                          )}
+                                        </td>
+                                        <td
+                                          className={`py-3 px-4 text-right font-mono font-bold tabular-nums ${
+                                            tx.amountUsd >= 0
+                                              ? 'text-emerald-600 dark:text-emerald-400'
+                                              : ''
+                                          }`}
+                                        >
+                                          {tx.amountUsd >= 0 ? '+' : ''}
+                                          {formatUsd(tx.amountUsd)}
+                                        </td>
+                                        <td className="py-3 px-4 text-right text-xs text-slate-400">
+                                          {formatRelativeTime(tx.createdAt)}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     )}
 
@@ -2083,8 +2333,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         (a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0)
                       );
 
-                    // Clients see only pending/in-progress orders on the main tab; completed orders move to History
-                    const mainDeskOrders = isAdmin ? deskMeta.orders : pendingDeskOrders;
+                    // Only pending/in-progress orders appear on the main tab; approved/completed orders move to History
+                    const mainDeskOrders = pendingDeskOrders;
                     const filteredDeskOrders = mainDeskOrders.filter(matchesDeskSearch);
                     const filteredCompletedOrders = completedDeskOrders.filter(matchesDeskSearch);
 
@@ -2353,7 +2603,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                   </div>
                                 </div>
                                 <div className="md:col-span-7 text-center md:text-left">
-                                  {!isAdmin && completedDeskOrders.length > 0 && !q ? (
+                                  {completedDeskOrders.length > 0 && !q ? (
                                     <button
                                       type="button"
                                       onClick={() => setAssetTab('history')}
@@ -2370,15 +2620,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                     </div>
                                   )}
                                   <h3 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight text-balance">
-                                    {!isAdmin && completedDeskOrders.length > 0 && !q
-                                      ? `Issue a new ${deskMeta.title === 'Business Managers' ? 'Business Manager' : deskMeta.title.slice(0, -1)}`
+                                    {completedDeskOrders.length > 0 && !q
+                                      ? isAdmin
+                                        ? 'All caught up — no pending orders'
+                                        : `Issue a new ${deskMeta.title === 'Business Managers' ? 'Business Manager' : deskMeta.title.slice(0, -1)}`
                                       : q
                                         ? 'No matching orders found'
                                         : deskMeta.emptyTitle}
                                   </h3>
                                   <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-[440px] mx-auto md:mx-0 leading-relaxed">
-                                    {!isAdmin && completedDeskOrders.length > 0 && !q
-                                      ? 'Your delivered orders have been moved to History with all details, updates, and credentials ready to view anytime.'
+                                    {completedDeskOrders.length > 0 && !q
+                                      ? isAdmin
+                                        ? 'All approved and completed orders have been moved to History with full delivery notes, credentials, and payment receipts.'
+                                        : 'Your delivered orders have been moved to History with all details, updates, and credentials ready to view anytime.'
                                       : q
                                         ? 'Try clearing your search or checking the History tab for completed orders.'
                                         : deskMeta.emptyDesc}
